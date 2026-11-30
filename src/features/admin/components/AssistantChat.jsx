@@ -1,0 +1,97 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Copy, MessageSquarePlus, MessagesSquare, Search, Send, Trash2, Sparkles } from 'lucide-react';
+import { adminRequest } from '../api/adminApi.js';
+import LightningMascot from './LightningMascot.jsx';
+import '../styles/assistant-chat.css';
+
+const prompts = [
+  '¿Qué productos están bajo el mínimo?',
+  '¿Cuántas unidades hay sin conteo confirmado?',
+  '¿Cuánto vendimos en los últimos 7 días?',
+  '¿Qué políticas de privacidad están cargadas?',
+];
+const now = () => new Date().toISOString();
+const makeThread = () => ({ id: crypto.randomUUID(), title: 'Nueva conversación', createdAt: now(), updatedAt: now(), messages: [] });
+const storageKey = user => `dropzone:assistant:${user?.id || user?.sub || user?.email || 'admin'}`;
+
+function loadStoredThreads(key) {
+  try { const parsed = JSON.parse(localStorage.getItem(key) || '{}'); return { threads: Array.isArray(parsed.threads) ? parsed.threads : [], activeId: parsed.activeId || null }; }
+  catch { return { threads: [], activeId: null }; }
+}
+function timeLabel(value) { return new Intl.DateTimeFormat('es-CR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)); }
+
+export default function AssistantChat({ user }) {
+  const key = storageKey(user);
+  const initial = useMemo(() => loadStoredThreads(key), [key]);
+  const [threads, setThreads] = useState(initial.threads);
+  const [activeId, setActiveId] = useState(initial.activeId);
+  const [draft, setDraft] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [answerMode, setAnswerMode] = useState('data');
+  const [agents, setAgents] = useState([]);
+  const [selectedAgent, setSelectedAgent] = useState('');
+  const [geminiAvailable, setGeminiAvailable] = useState(false);
+  const endRef = useRef(null);
+  const current = threads.find(thread => thread.id === activeId) || null;
+  const visibleThreads = threads.filter(thread => thread.title.toLowerCase().includes(historySearch.toLowerCase())).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  useEffect(() => { adminRequest('/agents').then(result => { setAgents(result.items || []); setSelectedAgent(result.items?.[0]?.id || ''); setGeminiAvailable(Boolean(result.geminiAvailable)); }).catch(() => {}); }, []);
+  useEffect(() => { try { localStorage.setItem(key, JSON.stringify({ threads: threads.slice(0, 30), activeId })); } catch { /* El historial de este navegador puede estar desactivado o lleno. */ } }, [key, threads, activeId]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [activeId, current?.messages?.length, busy]);
+
+  const newConversation = () => { const thread = makeThread(); setThreads(items => [thread, ...items].slice(0, 30)); setActiveId(thread.id); setDraft(''); };
+  const deleteConversation = (id, event) => {
+    event?.stopPropagation();
+    const next = threads.filter(thread => thread.id !== id);
+    setThreads(next);
+    if (activeId === id) setActiveId(next[0]?.id || null);
+  };
+  const sendMessage = async (event, text = draft) => {
+    event?.preventDefault();
+    const question = String(text || '').trim();
+    if (!question || busy) return;
+    let thread = current;
+    if (!thread) { thread = makeThread(); setThreads(items => [thread, ...items]); setActiveId(thread.id); }
+    const userMessage = { id: crypto.randomUUID(), role: 'user', content: question, createdAt: now() };
+    setDraft(''); setBusy(true);
+    setThreads(items => items.map(item => item.id === thread.id ? { ...item, title: item.messages.length ? item.title : question.slice(0, 52), updatedAt: now(), messages: [...item.messages, userMessage] } : item));
+    try {
+      const result = answerMode === 'gemini' && selectedAgent ? await adminRequest(`/agents/${selectedAgent}/run`, { method: 'POST', body: JSON.stringify({ message: question }) }) : await adminRequest('/assistant/query', { method: 'POST', body: JSON.stringify({ message: question }) });
+      const selectedAgentName = agents.find(agent => agent.id === selectedAgent)?.name;
+      const assistantMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.answer, sources: result.sources || (answerMode === 'gemini' ? [`Gemini · ${selectedAgentName || result.model || 'Agente'}`] : []), demo: Boolean(result.demo), createdAt: now() };
+      setThreads(items => items.map(item => item.id === thread.id ? { ...item, updatedAt: now(), messages: [...item.messages, assistantMessage] } : item));
+    } catch (error) {
+      const assistantMessage = { id: crypto.randomUUID(), role: 'assistant', content: `No pude consultar la información ahora. ${error.message}`, sources: [], createdAt: now(), failed: true };
+      setThreads(items => items.map(item => item.id === thread.id ? { ...item, updatedAt: now(), messages: [...item.messages, assistantMessage] } : item));
+    } finally { setBusy(false); }
+  };
+  const onComposerKeyDown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendMessage(event); } };
+
+  return (
+    <section className={`dz-assistant-app${historyOpen ? ' history-open' : ''}`} aria-label="Chat IA de Drop Zone">
+      <aside className="dz-chat-history">
+        <div className="dz-chat-history-head"><div><b>Conversaciones</b><small>Solo visibles para tu usuario</small></div><button type="button" onClick={newConversation} title="Nueva conversación" aria-label="Nueva conversación"><MessageSquarePlus size={18}/></button></div>
+        <label className="dz-chat-history-search"><Search size={15}/><input value={historySearch} onChange={event => setHistorySearch(event.target.value)} placeholder="Buscar chats"/></label>
+        <div className="dz-chat-thread-list">
+          {visibleThreads.map(thread => <div key={thread.id} className={`dz-chat-thread ${activeId === thread.id ? 'active' : ''}`}><button type="button" className="dz-chat-thread-open" onClick={() => { setActiveId(thread.id); setHistoryOpen(false); }}><span className="dz-thread-icon"><LightningMascot size="tiny"/></span><span className="dz-thread-copy"><b>{thread.title}</b><small>{thread.messages.at(-1)?.content || 'Nueva conversación'}</small></span></button><div className="dz-thread-actions"><small>{timeLabel(thread.updatedAt)}</small><button type="button" className="dz-thread-delete" onClick={event => deleteConversation(thread.id, event)} aria-label="Eliminar conversación"><Trash2 size={13}/></button></div></div>)}
+          {!visibleThreads.length && <p className="dz-chat-history-empty">Tus conversaciones aparecerán aquí.</p>}
+        </div>
+        <div className="dz-chat-history-foot"><LightningMascot size="small"/><span><b>Rayo, tu compañero</b><small>Te ayuda a consultar la tienda.</small></span></div>
+      </aside>
+
+      <div className="dz-chat-main">
+        <header className="dz-chat-header"><button type="button" className="dz-chat-mobile-history" onClick={() => setHistoryOpen(value => !value)} aria-label="Abrir conversaciones"><MessagesSquare size={18}/></button><div className="dz-chat-header-mascot"><LightningMascot size="small" waving/><span className="dz-chat-online-dot"/></div><div><h2>IA de Drop Zone</h2><p>Consultas directas a MySQL y documentos internos</p></div><span className="dz-chat-source-badge">{answerMode === 'data' ? 'Datos directos · sin Gemini' : 'Respuesta Gemini'}</span><button type="button" className="dz-chat-new-button" onClick={newConversation} aria-label="Nueva conversación" title="Nueva conversación"><MessageSquarePlus size={17}/></button></header>
+        <div className="dz-chat-modebar"><label><span>Responder con</span><select value={answerMode} onChange={event => setAnswerMode(event.target.value)}><option value="data">MySQL + documentos</option><option value="gemini" disabled={!geminiAvailable}>Agentes Gemini {!geminiAvailable ? '(configura la clave en el backend)' : ''}</option></select></label>{answerMode === 'gemini' && <label><span>Agente</span><select value={selectedAgent} onChange={event => setSelectedAgent(event.target.value)}>{agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label>}{answerMode === 'data' && <small><Sparkles size={13}/> Las métricas y políticas se consultan directamente en las fuentes.</small>}</div>
+        <div className={`dz-chat-messages ${current?.messages?.length ? 'has-messages' : ''}`}>
+          {!current?.messages?.length ? <div className="dz-chat-welcome"><LightningMascot size="large" waving/><span className="dz-chat-eyebrow">ASISTENTE ADMINISTRATIVO</span><h3>¿Qué necesitas saber de Drop Zone?</h3><p>Pregúntame por ventas, pedidos, productos, precios, existencias y documentos aprobados. Consulto los datos actuales y te indico de dónde vienen.</p><div className="dz-chat-suggestions">{prompts.map(prompt => <button type="button" key={prompt} onClick={() => sendMessage(null, prompt)}><span><LightningMascot size="tiny"/></span>{prompt}</button>)}</div></div> : <div className="dz-chat-message-list">{current.messages.map(message => <article key={message.id} className={`dz-chat-message ${message.role}${message.failed ? ' failed' : ''}`}>
+            {message.role === 'assistant' && <LightningMascot size="tiny"/>}
+            <div className="dz-chat-bubble-wrap"><div className="dz-chat-bubble"><p>{message.content}</p></div><div className="dz-chat-message-meta"><time>{timeLabel(message.createdAt)}</time>{message.demo && <span>Modo demostración</span>}{message.sources?.map(source => <span key={source}>{source}</span>)}{message.role === 'assistant' && <button type="button" onClick={() => navigator.clipboard?.writeText(message.content)} title="Copiar respuesta" aria-label="Copiar respuesta"><Copy size={13}/></button>}</div></div>
+          </article>)}{busy && <div className="dz-chat-message assistant dz-chat-thinking"><LightningMascot size="tiny" waving/><div className="dz-chat-bubble"><span className="dz-chat-typing"><i/><i/><i/></span><small>Consultando datos y documentos…</small></div></div>}<div ref={endRef}/></div>}
+        </div>
+        <div className="dz-chat-composer-area"><form className="dz-chat-composer" onSubmit={sendMessage}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onComposerKeyDown} rows={2} maxLength={1200} placeholder="Pregunta sobre la tienda, ventas o inventario…" aria-label="Escribe tu pregunta"/><button type="submit" disabled={busy || !draft.trim()} aria-label="Enviar mensaje"><Send size={18}/></button></form><div className="dz-chat-composer-note"><span>Rayo puede equivocarse. Verifica los datos importantes en sus fuentes.</span><span>{draft.length}/1200 · Enter para enviar · Shift+Enter para nueva línea</span></div></div>
+      </div>
+    </section>
+  );
+}

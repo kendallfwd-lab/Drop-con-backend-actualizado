@@ -1,0 +1,67 @@
+import { pool } from '../db.js';
+import { redactPersonalData } from './validation.js';
+import { AGENTS } from './agentCatalog.js';
+
+export { AGENTS };
+
+const descriptions = {
+  'store-rag':'Respondé como asistente operativo de Drop Zone CR. Usa únicamente el contexto recuperado. Si no hay evidencia, indícalo. No inventes datos ni reveles datos personales.',
+  'sales-analyst':'Analiza las métricas de ventas de Drop Zone. Separa hechos de hipótesis, identifica si son datos demo y ofrece hasta tres acciones concretas.',
+  'inventory-advisor':'Prioriza reposición usando solo productos con conteo confirmado. No recomiendes comprar una cantidad que no puedas justificar con los datos.',
+  'campaign-studio':'Crea propuestas breves para el catálogo Drop Zone. No cambies precios ni promociones activas; marca todo como borrador para revisión humana.',
+  'support-triage':'Clasifica la consulta por tema y urgencia y propone una respuesta cordial. No afirmes reembolsos ni acciones completadas. No pidas contraseñas ni datos de tarjeta.',
+  'finance-review':'Resume cifras contables disponibles. Distingue ingreso de utilidad y di explícitamente cuando falten costos o datos.',
+  'invoice-reader':'Extrae solo campos presentes en el texto entregado. Devuelve JSON válido con supplier, date, subtotalCRC, taxCRC, totalCRC, currency y missingFields. No confirmes validez fiscal.',
+  'privacy-review':'Revisa la descripción contra minimización, finalidad, acceso y retención. Esto es orientación interna, no dictamen legal. No repitas datos personales.',
+};
+
+async function buildContext(agentId,input) {
+  if(agentId==='sales-analyst'){
+    const [stats]=await pool.execute("SELECT COUNT(*) AS ordersCount,COALESCE(SUM(CASE WHEN status<>'Cancelado' THEN total_crc ELSE 0 END),0) AS revenue,SUM(status='Pendiente') AS pending FROM orders WHERE created_at>=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 7 DAY)");
+    const [[setting]]=await pool.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_mode'");
+    return {lastSevenDays:stats[0],isDemo:setting?.setting_value==='true'};
+  }
+  if(agentId==='finance-review'){
+    const [rows]=await pool.execute("SELECT COALESCE(SUM(o.total_crc),0) AS revenue,COALESCE(SUM(oi.quantity*p.cost_crc),0) AS knownCost FROM orders o JOIN order_items oi ON oi.order_id=o.id LEFT JOIN products p ON p.id=oi.product_id WHERE o.created_at>=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) AND o.status<>'Cancelado'");
+    return {last30Days:rows[0],note:'El margen es estimado y depende de que los costos del catálogo estén completos.'};
+  }
+  if(agentId==='inventory-advisor'){
+    const [items]=await pool.execute('SELECT p.name,i.sku,i.quantity,i.min_stock AS minStock FROM inventory_items i JOIN products p ON p.id=i.product_id WHERE i.counted=1 AND i.quantity<=i.min_stock ORDER BY i.quantity,p.name LIMIT 30');
+    return {lowStock:items,note:'Se excluyen productos sin conteo confirmado.'};
+  }
+  if(agentId==='store-rag'||agentId==='campaign-studio'){
+    const words=[...new Set(String(input).toLowerCase().match(/[a-z0-9áéíóúñ]{3,}/g)||[])].slice(0,5);
+    const conditions=words.length?` AND (${words.map(()=>'(LOWER(p.name) LIKE ? OR LOWER(p.category) LIKE ?)').join(' OR ')})`:'';
+    const params=words.flatMap(word=>[`%${word}%`,`%${word}%`]);
+    const [products]=await pool.execute(`SELECT p.name,p.category,p.price_crc AS priceCRC FROM products p WHERE p.active=1${conditions} ORDER BY p.featured DESC,p.display_order LIMIT 12`,params);
+    return {products,knowledge:['Drop Zone CR opera en Costa Rica.','Toda promoción requiere revisión humana antes de publicarse.','Los comprobantes de este módulo son internos y no sustituyen factura electrónica oficial.']};
+  }
+  if(agentId==='privacy-review')return {principles:['finalidad clara','mínimo de datos','acceso por rol','retención definida','verificación de identidad antes de solicitudes de derechos'],notice:'Política en borrador; obtener revisión responsable antes de publicar.'};
+  if(agentId==='invoice-reader')return {expectedFields:['supplier','date','subtotalCRC','taxCRC','totalCRC','currency','missingFields'],note:'No validar autenticidad tributaria ni usar información financiera sensible.'};
+  return {allowedTopics:['estado de pedido','entrega','garantía','catálogo','horarios'],note:'No se entrega al agente información personal de clientes.'};
+}
+
+export async function runAgent({ agentId, message, role, userId }) {
+  const agent=AGENTS.find(item=>item.id===agentId);
+  if(!agent) throw Object.assign(new Error('No se encontró ese agente.'),{status:404});
+  if(!agent.roles.includes(role)) throw Object.assign(new Error('Tu rol no puede usar este agente.'),{status:403});
+  const input=String(message||'').trim();
+  if(!input||input.length>5000) throw Object.assign(new Error('Ingresá una consulta de hasta 5.000 caracteres.'),{status:400});
+  if(!process.env.GEMINI_API_KEY) throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'),{status:503});
+  const safeInput=redactPersonalData(input);
+  const context=await buildContext(agentId,safeInput);
+  const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
+  let answer='';
+  try{
+  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},signal:AbortSignal.timeout(30000),
+    body:JSON.stringify({system_instruction:{parts:[{text:descriptions[agentId]}]},contents:[{role:'user',parts:[{text:`Contexto autorizado de Drop Zone: ${JSON.stringify(context)}\n\nEntrada del usuario: ${safeInput}`}]}],generationConfig:{temperature:0.25,maxOutputTokens:700}}),
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Object.assign(new Error(result.error?.message||'El proveedor de IA no respondió.'),{status:502});
+  answer=result.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('')||'No se obtuvo una respuesta.';
+  }catch(error){await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(error.message||'Fallo de IA').slice(0,300),model]);throw error}
+  await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,1)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),`Respuesta generada (${answer.length} caracteres).`,model]);
+  await pool.execute('INSERT INTO audit_logs(user_id,action,entity_type,details) VALUES(?,?,?,?)',[userId,'AI_QUERY',agent.id,JSON.stringify({model})]);
+  return { agentId, agentName:agent.name, answer, model };
+}

@@ -1,0 +1,194 @@
+CREATE DATABASE IF NOT EXISTS drop_zone CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE drop_zone;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(140) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('admin','colaborador','cliente','auditor') NOT NULL DEFAULT 'cliente',
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id VARCHAR(120) NOT NULL PRIMARY KEY,
+  name VARCHAR(180) NOT NULL,
+  category VARCHAR(100) NOT NULL DEFAULT 'Tecnología',
+  price_crc INT UNSIGNED NOT NULL DEFAULT 0,
+  cost_crc INT UNSIGNED NOT NULL DEFAULT 0,
+  image VARCHAR(600) NULL,
+  description TEXT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  featured TINYINT(1) NOT NULL DEFAULT 0,
+  display_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  product_id VARCHAR(120) NOT NULL UNIQUE,
+  sku VARCHAR(120) NOT NULL UNIQUE,
+  quantity INT NOT NULL DEFAULT 0,
+  min_stock INT UNSIGNED NOT NULL DEFAULT 3,
+  counted TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_inventory_product FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
+CREATE TABLE IF NOT EXISTS inventory_movements (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  product_id VARCHAR(120) NOT NULL,
+  user_id BIGINT UNSIGNED NULL,
+  previous_quantity INT NOT NULL,
+  new_quantity INT NOT NULL,
+  delta INT NOT NULL,
+  reason VARCHAR(240) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_movement_product FOREIGN KEY (product_id) REFERENCES products(id),
+  CONSTRAINT fk_movement_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(140) NOT NULL,
+  email VARCHAR(190) NULL,
+  phone VARCHAR(40) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_customer_email (email)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  code VARCHAR(32) NOT NULL UNIQUE,
+  customer_id BIGINT UNSIGNED NULL,
+  customer_name VARCHAR(140) NOT NULL,
+  customer_email VARCHAR(190) NULL,
+  status ENUM('Pendiente','Pagado','Preparación','Despachado','Entregado','Cancelado') NOT NULL DEFAULT 'Pendiente',
+  total_crc INT UNSIGNED NOT NULL DEFAULT 0,
+  stock_deducted TINYINT(1) NOT NULL DEFAULT 0,
+  is_demo TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_orders_created_status (created_at, status),
+  CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customers(id)
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id CHAR(36) NOT NULL,
+  product_id VARCHAR(120) NULL,
+  product_name VARCHAR(180) NOT NULL,
+  quantity INT UNSIGNED NOT NULL DEFAULT 1,
+  unit_price_crc INT UNSIGNED NOT NULL,
+  CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
+CREATE TABLE IF NOT EXISTS invoice_sequences (
+  year_num SMALLINT UNSIGNED PRIMARY KEY,
+  last_seq INT UNSIGNED NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS order_sequences (
+  year_num SMALLINT UNSIGNED PRIMARY KEY,
+  last_seq INT UNSIGNED NOT NULL DEFAULT 1048
+);
+
+CREATE TABLE IF NOT EXISTS order_idempotency (
+  idempotency_key VARCHAR(80) NOT NULL PRIMARY KEY,
+  order_id CHAR(36) NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_idempotency_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS invoices (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  invoice_number VARCHAR(24) NOT NULL UNIQUE,
+  order_id CHAR(36) NOT NULL UNIQUE,
+  customer_name VARCHAR(140) NOT NULL,
+  customer_email VARCHAR(190) NULL,
+  subtotal_crc INT UNSIGNED NOT NULL,
+  tax_crc INT UNSIGNED NOT NULL,
+  total_crc INT UNSIGNED NOT NULL,
+  status ENUM('Emitida','Anulada') NOT NULL DEFAULT 'Emitida',
+  issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_invoice_order FOREIGN KEY (order_id) REFERENCES orders(id)
+);
+
+CREATE TABLE IF NOT EXISTS promotions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(140) NOT NULL,
+  code VARCHAR(40) NOT NULL UNIQUE,
+  discount_percent DECIMAL(5,2) NOT NULL,
+  starts_at DATE NOT NULL,
+  ends_at DATE NOT NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NULL,
+  action VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id VARCHAR(120) NULL,
+  details JSON NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_audit_created (created_at),
+  CONSTRAINT fk_audit_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS ai_agent_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NULL,
+  agent_name VARCHAR(80) NOT NULL,
+  input_summary VARCHAR(500) NOT NULL,
+  output_summary TEXT NULL,
+  model VARCHAR(100) NOT NULL,
+  success TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ai_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS data_rights_requests (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  customer_email VARCHAR(190) NOT NULL,
+  request_type ENUM('access','rectification','deletion') NOT NULL,
+  details VARCHAR(1000) NULL,
+  status ENUM('Pendiente de verificación','En revisión','Resuelta','Rechazada') NOT NULL DEFAULT 'Pendiente de verificación',
+  identity_verified TINYINT(1) NOT NULL DEFAULT 0,
+  resolution_note VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolved_at DATETIME NULL,
+  INDEX idx_data_rights_status (status,created_at)
+);
+
+CREATE TABLE IF NOT EXISTS data_consents (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  customer_email VARCHAR(190) NOT NULL,
+  consent_type ENUM('privacy','terms','marketing') NOT NULL,
+  policy_version VARCHAR(40) NOT NULL,
+  accepted TINYINT(1) NOT NULL,
+  captured_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  source VARCHAR(80) NOT NULL DEFAULT 'storefront',
+  INDEX idx_consent_email (customer_email,captured_at)
+);
+
+CREATE TABLE IF NOT EXISTS exchange_rate_cache (
+  base_currency CHAR(3) NOT NULL,
+  quote_currency CHAR(3) NOT NULL,
+  rate DECIMAL(16,6) NOT NULL,
+  provider VARCHAR(100) NOT NULL,
+  provider_updated_at VARCHAR(80) NULL,
+  fetched_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (base_currency,quote_currency)
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key VARCHAR(80) PRIMARY KEY,
+  setting_value VARCHAR(300) NOT NULL
+);

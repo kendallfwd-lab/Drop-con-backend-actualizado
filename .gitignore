@@ -4,3 +4,8 @@ work/
 *.log
 .vercel
 .env*
+
+# Backend admin: no subas variables ni credenciales.
+backend/.env
+backend/.demo.local.env
+backend/node_modules/
