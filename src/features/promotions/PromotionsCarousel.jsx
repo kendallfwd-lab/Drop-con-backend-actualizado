@@ -45,8 +45,8 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
   const resumeTimeout = useRef(null);
 
   const dynamicPromotions = promotions.filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
-  // New published promotions take the first carousel positions. The original
-  // curated promotions remain visible and are never replaced by an AI draft.
+  // Solo las promociones publicadas llegan aquí; los registros administrados
+  // reemplazan su promoción estática aunque estén en borrador o en papelera.
   const hiddenKeys = new Set(hiddenPromotionKeys);
   const definitions = [...dynamicPromotions, ...promotionDefinitions.filter((definition) => !hiddenKeys.has(definition.id))];
   const resolvedPromotions = definitions.map((definition) => ({

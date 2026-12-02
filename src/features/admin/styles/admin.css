@@ -13,3 +13,5 @@
 .dz-help-card{display:none!important}
 .dz-workspace{display:none!important}
 .dz-promotion-trash-toggle{margin:0 0 14px auto;display:flex}
+.dz-promotion-price-editor{margin-top:14px;padding:15px 16px}.dz-promotion-price-editor h2{margin:0 0 5px;font-size:12px}.dz-promotion-price-editor p{margin:0;color:var(--muted);font-size:10px}.dz-promotion-price-list{display:grid;gap:8px;margin-top:13px}.dz-promotion-price-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.dz-promotion-price-row>span{display:flex;min-width:0;flex-direction:column;gap:4px}.dz-promotion-price-row b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dz-promotion-price-row small{color:var(--muted);font-size:9px}.dz-promotion-price-row .dz-secondary-btn{flex:none}.dz-muted{color:var(--muted)}
+@media(max-width:560px){.dz-promotion-price-row{align-items:stretch;flex-direction:column}.dz-promotion-price-row .dz-secondary-btn{align-self:flex-start}}
