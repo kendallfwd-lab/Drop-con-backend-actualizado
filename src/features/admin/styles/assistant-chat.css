@@ -21,8 +21,8 @@
 .dz-chat-online-dot{position:absolute;right:1px;bottom:1px;width:9px;height:9px;border:2px solid white;border-radius:50%;background:#34bd83}
 .dz-chat-online-dot.offline{background:#c4c3cc}
 .dz-chat-source-badge{margin-left:auto;padding:7px 10px;border-radius:999px;background:#eff8f3;color:#25865b;font-size:9px;font-weight:650;white-space:nowrap}
-.dz-chat-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;justify-content:center;padding:24px 22px 16px}
-.dz-chat-welcome{width:min(720px,100%);align-self:center;display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 10px 22px}
+.dz-chat-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;justify-content:flex-start;padding:24px 22px 16px}
+.dz-chat-welcome{width:min(720px,100%);align-self:center;display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;padding:4px 10px 22px;margin:0 auto;overflow-anchor:none}
 .dz-chat-eyebrow{margin-top:6px;color:#7367e8;font-size:9px;font-weight:750;letter-spacing:.13em}
 .dz-chat-welcome h3{margin:6px 0 8px;font-size:25px;letter-spacing:-.05em;color:#1e1d2b}
 .dz-chat-welcome>p{max-width:545px;margin:0;color:#7d7c8c;font-size:12px;line-height:1.7}
