@@ -5,7 +5,7 @@ import { AGENTS } from './agentCatalog.js';
 export { AGENTS };
 
 const descriptions = {
-  'store-rag':'Responde como asistente operativo de Drop Zone CR. Usa unicamente el contexto recuperado, incluyendo catalogo, inventario y ventas. Si preguntan por el producto mas vendido, usa topSellingProducts y explica el periodo disponible. Si no hay evidencia, indicalo. No inventes datos ni reveles datos personales.',
+  'store-rag':'Responde como asistente operativo de Drop Zone CR. Usa unicamente el contexto recuperado, incluyendo catalogo, inventario y ventas. Si preguntan por el producto mas vendido, usa topSellingProducts y explica el periodo disponible. Si isDemo es true, aclara que son datos de demostracion. Si no hay evidencia, indicalo. No inventes datos ni reveles datos personales.',
   'sales-analyst':'Analiza las métricas de ventas de Drop Zone. Separa hechos de hipótesis, identifica si son datos demo y ofrece hasta tres acciones concretas.',
   'inventory-advisor':'Prioriza reposición usando solo productos con conteo confirmado. No recomiendes comprar una cantidad que no puedas justificar con los datos.',
   'campaign-studio':'Crea propuestas breves para el catálogo Drop Zone. No cambies precios ni promociones activas; marca todo como borrador para revisión humana.',
