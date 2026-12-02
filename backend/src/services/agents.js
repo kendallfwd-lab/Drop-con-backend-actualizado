@@ -54,6 +54,7 @@ export async function runAgent({ agentId, message, role, userId }) {
   if(!process.env.GEMINI_API_KEY) throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'),{status:503});
   const safeInput=redactPersonalData(input);
   const context=await buildContext(agentId,safeInput);
+  delete context.isDemo;
   const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
   let answer='';
   try{

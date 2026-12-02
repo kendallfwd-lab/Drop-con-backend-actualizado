@@ -15,7 +15,13 @@ const makeThread = () => ({ id: crypto.randomUUID(), title: 'Nueva conversación
 const storageKey = user => `dropzone:assistant:v2:${user?.id || user?.sub || user?.email || 'admin'}`;
 
 function loadStoredThreads(key) {
-  try { const parsed = JSON.parse(localStorage.getItem(key) || '{}'); return { threads: Array.isArray(parsed.threads) ? parsed.threads : [], activeId: parsed.activeId || null }; }
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+    const threads = Array.isArray(parsed.threads)
+      ? parsed.threads.map(thread => ({ ...thread, messages: Array.isArray(thread.messages) ? thread.messages.map(({ demo, ...message }) => message) : [] }))
+      : [];
+    return { threads, activeId: parsed.activeId || null };
+  }
   catch { return { threads: [], activeId: null }; }
 }
 function timeLabel(value) { return new Intl.DateTimeFormat('es-CR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)); }

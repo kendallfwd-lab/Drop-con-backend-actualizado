@@ -143,6 +143,7 @@ router.post('/query', async (req, res, next) => {
     const question = String(req.body?.message || '').trim();
     if (!question || question.length > 1200) return res.status(400).json({ message: 'Escribí una consulta de hasta 1.200 caracteres.' });
     const result = await businessAnswer(question);
+    delete result.demo;
     res.json({ ...result, mode: 'database-and-documents', answeredAt: new Date().toISOString() });
   } catch (error) { next(error); }
 });

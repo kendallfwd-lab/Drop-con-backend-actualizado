@@ -9,6 +9,7 @@
     "schema": "node scripts/apply-schema.js",
     "seed:catalog": "node scripts/seed.js",
     "seed:demo": "node scripts/seed.js --demo",
+    "migrate:operational": "node scripts/migrate-operational-data.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node --test"
   },

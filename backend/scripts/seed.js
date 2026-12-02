@@ -35,7 +35,9 @@ if(process.argv.includes('--demo')){
     for(let j=0;j<highlights.length;j++){const [name,email,amount,product,status]=highlights[j];const times=[10*60+24,9*60+57,9*60+11,8*60+36,8*60];await addOrder(`DZ-${String(1048-j).padStart(4,'0')}`,{name,email},amount,product,status,0,times[j])}
     const index=previousDaily.length+historyIndex+otherToday.length+highlights.length;
     const countedProducts=products.slice(0,Math.min(5,products.length));for(let i=0;i<products.length;i++){const quantity=i<countedProducts.length?1:12;await check.execute('UPDATE inventory_items SET quantity=?,counted=1 WHERE product_id=?',[quantity,products[i].id])}
-    await check.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_mode','true') ON DUPLICATE KEY UPDATE setting_value='true'");
+    await check.execute("UPDATE orders SET is_demo=0 WHERE is_demo=1");
+    await check.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_mode','false') ON DUPLICATE KEY UPDATE setting_value='false'");
+    await check.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('data_mode','operational') ON DUPLICATE KEY UPDATE setting_value='operational'");
     console.log(`Cargados ${index} pedidos de demostración. El panel los marca como DEMO y no se deben mezclar con pedidos reales.`);
   }finally{await check.end()}
 }

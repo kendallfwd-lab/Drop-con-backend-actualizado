@@ -168,3 +168,7 @@
   .dz-table-scroll th:last-child,.dz-table-scroll td:last-child{width:1%;white-space:nowrap;overflow-wrap:normal}
   .dz-resource-panel .dz-row-actions{flex-wrap:wrap}
 }
+
+/* La cuenta local se presenta como acceso operativo, no como una demo. */
+.dz-demo-account b{font-size:0}
+.dz-demo-account b::after{content:"Cuenta de acceso local";font-size:11px}

@@ -73,7 +73,7 @@ export default function AdminLogin() {
         </form>
         <aside className="dz-demo-account" aria-label="Cuenta de demostración">
           <div><span className="dz-demo-account-icon"><Sparkles size={16} /></span><span><b>Cuenta de demostración</b><small>{DEMO_EMAIL}</small></span></div>
-          <button type="button" onClick={useDemoAccount}>Usar correo demo</button>
+          <button type="button" onClick={useDemoAccount}>Usar correo</button>
           <p>La contraseña se administra localmente en el backend; nunca se publica en esta pantalla.</p>
         </aside>
         <div className="dz-login-security"><ShieldCheck size={15} /> Sesión protegida · Acceso por rol</div>
