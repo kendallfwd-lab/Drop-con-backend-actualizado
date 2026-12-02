@@ -5,7 +5,7 @@ import { AGENTS } from './agentCatalog.js';
 export { AGENTS };
 
 const descriptions = {
-  'store-rag':'Respondé como asistente operativo de Drop Zone CR. Usa únicamente el contexto recuperado. Si no hay evidencia, indícalo. No inventes datos ni reveles datos personales.',
+  'store-rag':'Responde como asistente operativo de Drop Zone CR. Usa unicamente el contexto recuperado, incluyendo catalogo, inventario y ventas. Si preguntan por el producto mas vendido, usa topSellingProducts y explica el periodo disponible. Si no hay evidencia, indicalo. No inventes datos ni reveles datos personales.',
   'sales-analyst':'Analiza las métricas de ventas de Drop Zone. Separa hechos de hipótesis, identifica si son datos demo y ofrece hasta tres acciones concretas.',
   'inventory-advisor':'Prioriza reposición usando solo productos con conteo confirmado. No recomiendes comprar una cantidad que no puedas justificar con los datos.',
   'campaign-studio':'Crea propuestas breves para el catálogo Drop Zone. No cambies precios ni promociones activas; marca todo como borrador para revisión humana.',
@@ -34,7 +34,11 @@ async function buildContext(agentId,input) {
     const conditions=words.length?` AND (${words.map(()=>'(LOWER(p.name) LIKE ? OR LOWER(p.category) LIKE ?)').join(' OR ')})`:'';
     const params=words.flatMap(word=>[`%${word}%`,`%${word}%`]);
     const [products]=await pool.execute(`SELECT p.name,p.category,p.price_crc AS priceCRC FROM products p WHERE p.active=1${conditions} ORDER BY p.featured DESC,p.display_order LIMIT 12`,params);
-    return {products,knowledge:['Drop Zone CR opera en Costa Rica.','Toda promoción requiere revisión humana antes de publicarse.','Los comprobantes de este módulo son internos y no sustituyen factura electrónica oficial.']};
+    const [topSellingProducts]=await pool.execute(`SELECT oi.product_name AS name,SUM(oi.quantity) AS units,COUNT(DISTINCT o.id) AS orders FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status<>'Cancelado' GROUP BY oi.product_name ORDER BY units DESC,orders DESC LIMIT 10`);
+    const [[salesSummary]]=await pool.execute(`SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN status<>'Cancelado' THEN total_crc ELSE 0 END),0) AS revenue FROM orders`);
+    const [[inventorySummary]]=await pool.execute(`SELECT COUNT(*) AS products,SUM(i.counted=1 AND i.quantity<=i.min_stock) AS lowStock,SUM(i.counted=1) AS counted FROM inventory_items i JOIN products p ON p.id=i.product_id WHERE p.active=1`);
+    const [[setting]]=await pool.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_mode'");
+    return {products,topSellingProducts,salesSummary,inventorySummary,isDemo:setting?.setting_value==='true',salesPeriod:'Todos los pedidos registrados',knowledge:['Drop Zone CR opera en Costa Rica.','Toda promocion requiere revision humana antes de publicarse.','Los comprobantes de este modulo son internos y no sustituyen factura electronica oficial.']};
   }
   if(agentId==='privacy-review')return {principles:['finalidad clara','mínimo de datos','acceso por rol','retención definida','verificación de identidad antes de solicitudes de derechos'],notice:'Política en borrador; obtener revisión responsable antes de publicar.'};
   if(agentId==='invoice-reader')return {expectedFields:['supplier','date','subtotalCRC','taxCRC','totalCRC','currency','missingFields'],note:'No validar autenticidad tributaria ni usar información financiera sensible.'};
