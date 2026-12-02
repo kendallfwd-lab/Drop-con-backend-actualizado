@@ -5,6 +5,7 @@ import { adminRequest, listAudit, listCustomers, listDataRightsRequests, listInv
 import '../styles/admin.css';
 import '../styles/brand-logo.css';
 import '../styles/admin-visual.css';
+import '../styles/assistant-layout.css';
 import '../styles/billing-delivery.css';
 import AssistantChat from '../components/AssistantChat.jsx';
 import LightningMascot from '../components/LightningMascot.jsx';
