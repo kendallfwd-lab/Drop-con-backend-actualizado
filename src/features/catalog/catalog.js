@@ -75,11 +75,17 @@ export class ProductService {
   }
 
   async load(signal) {
-    const [products, settings, siteSections] = await Promise.all([
+    const publicApiBase = String(import.meta.env.VITE_ADMIN_API_URL || '').replace(/\/$/, '');
+    const promotionsRequest = import.meta.env.MODE === 'test' ? Promise.resolve({ items: [] }) : fetch(`${publicApiBase ? `${publicApiBase}/api` : this.baseUrl}/promotions/active`, { signal }).then(async response => {
+      if (!response.ok) throw new Error('No se pudieron cargar las promociones.');
+      return response.json();
+    }).catch(() => ({ items: [] }));
+    const [products, settings, siteSections, promotions] = await Promise.all([
       this.getJson('/products', signal),
       this.getJson('/settings', signal),
       this.getJson('/siteSections', signal),
+      promotionsRequest,
     ]);
-    return { catalog: new ProductCatalog(products), settings, siteSections };
+    return { catalog: new ProductCatalog(products), settings, siteSections, promotions: promotions.items || [] };
   }
 }

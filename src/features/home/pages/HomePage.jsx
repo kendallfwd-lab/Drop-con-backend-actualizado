@@ -15,6 +15,6 @@ export default function HomePage() {
     <Catalog catalog={data.catalog} selectedId={product.id} onSelect={selectProduct} reducedMotion={reducedMotion} />
     <ProductDetail product={product} settings={data.settings} tab={tab} onTabChange={setTab} reducedMotion={reducedMotion} onAddToCart={handleAddToCart} />
     <Comparison catalog={data.catalog} onSelect={selectProduct} reducedMotion={reducedMotion} />
-    <PromotionsCarousel catalog={data.catalog} settings={data.settings} onSelect={selectProduct} reducedMotion={reducedMotion} />
+    <PromotionsCarousel catalog={data.catalog} settings={data.settings} promotions={data.promotions} onSelect={selectProduct} reducedMotion={reducedMotion} />
   </>;
 }

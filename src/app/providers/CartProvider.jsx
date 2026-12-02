@@ -63,7 +63,8 @@ export function CartProvider({ children }) {
   const scrollToElement = usePageScroller(reducedMotion);
 
   useEffect(() => {
-    if (!import.meta.env.DEV) { setLoadState('ready'); return undefined; }
+    const dynamicEnabled = import.meta.env.DEV || import.meta.env.VITE_PUBLIC_API_ENABLED === 'true';
+    if (!dynamicEnabled) { setLoadState('ready'); return undefined; }
     const controller = new AbortController();
     service.load(controller.signal).then((next) => { setData(next); setLoadState('ready'); })
       .catch((error) => { if (error.name !== 'AbortError') setLoadState('fallback'); });

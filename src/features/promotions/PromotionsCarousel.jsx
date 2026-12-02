@@ -6,7 +6,28 @@ import { formatCRC } from '../cart/cart.js';
 import { promotionDefinitions } from './promotionDefinitions.js';
 import { createAirpodsPromotionWhatsAppUrl, createCasePairPromotionWhatsAppUrl, PROMOTION_PRICES } from './promotionMessages.js';
 
-export default function PromotionsCarousel({ catalog, settings, onSelect, reducedMotion }) {
+const templateAccent = { CASES_PREMIUM: 'slate', AUDIO_PREMIUM: 'blue', USB_C_CHARGING: 'slate', PORTABLE_ENERGY: 'ice' };
+
+function dynamicDefinition(item) {
+  return {
+    id: `dynamic-${item.id}`,
+    legacyKey: item.legacyKey,
+    eyebrow: item.category || item.templateKey?.replaceAll('_', ' ') || 'Promoción Drop Zone',
+    title: item.headline || item.name,
+    description: item.description || '',
+    secondaryText: item.secondaryText || '',
+    productIds: Array.isArray(item.productIds) ? item.productIds : [],
+    accent: templateAccent[item.templateKey] || 'blue',
+    fixedPriceCRC: item.priceCRC == null ? null : Number(item.priceCRC),
+    label: item.priceLabel || 'Precio especial',
+    buttonText: item.buttonText || 'Ver promoción',
+    imageUrl: item.imageUrl || '',
+    imageAlt: item.imageAlt || item.headline || item.name,
+    actionType: item.actionType || 'open-product',
+  };
+}
+
+export default function PromotionsCarousel({ catalog, settings, promotions = [], onSelect, reducedMotion }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isConfiguratorOpen, setIsConfiguratorOpen] = useState(false);
@@ -23,12 +44,15 @@ export default function PromotionsCarousel({ catalog, settings, onSelect, reduce
   const suppressClick = useRef(false);
   const resumeTimeout = useRef(null);
 
-  const promotions = promotionDefinitions.map((definition) => ({
+  const dynamicPromotions = promotions.filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
+  const dynamicLegacyKeys = new Set(dynamicPromotions.map((item) => item.legacyKey).filter(Boolean));
+  const definitions = [...promotionDefinitions.filter((definition) => !dynamicLegacyKeys.has(definition.id)), ...dynamicPromotions];
+  const resolvedPromotions = definitions.map((definition) => ({
     ...definition,
     products: definition.productIds.map((id) => catalog.find(id)).filter(Boolean),
   })).filter((promotion) => promotion.products.length);
 
-  const moveTo = useCallback((index) => setActiveIndex((index + promotions.length) % promotions.length), [promotions.length]);
+  const moveTo = useCallback((index) => setActiveIndex((index + resolvedPromotions.length) % resolvedPromotions.length), [resolvedPromotions.length]);
   const pauseForInteraction = useCallback((resume = false) => {
     setIsPaused(true);
     if (resume) {
@@ -39,18 +63,18 @@ export default function PromotionsCarousel({ catalog, settings, onSelect, reduce
 
   useEffect(() => () => window.clearTimeout(resumeTimeout.current), []);
   useEffect(() => {
-    if (reducedMotion || isPaused || promotions.length < 2) return undefined;
-    const intervalId = window.setInterval(() => setActiveIndex((current) => (current + 1) % promotions.length), 4000);
+    if (reducedMotion || isPaused || resolvedPromotions.length < 2) return undefined;
+    const intervalId = window.setInterval(() => setActiveIndex((current) => (current + 1) % resolvedPromotions.length), 4000);
     return () => window.clearInterval(intervalId);
-  }, [isPaused, promotions.length, reducedMotion]);
+  }, [isPaused, resolvedPromotions.length, reducedMotion]);
   useEffect(() => {
     const onVisibilityChange = () => setIsPaused(document.hidden);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  if (!promotions.length) return null;
-  const activePromotion = promotions[activeIndex] || promotions[0];
+  if (!resolvedPromotions.length) return null;
+  const activePromotion = resolvedPromotions[activeIndex] || resolvedPromotions[0];
   const featuredProduct = activePromotion.products[0];
   const caseProduct = catalog.find('estuches-airpods');
   const iphoneCaseProduct = catalog.find('estuches-iphone');
@@ -143,25 +167,24 @@ export default function PromotionsCarousel({ catalog, settings, onSelect, reduce
         <div><p className="eyebrow">PROMOCIONES DROP_ZONE</p><h2 id="promotions-title">Precios exclusivos</h2></div>
       </div>
       <div className="promotion-carousel" tabIndex="0" role="region" aria-roledescription="carrusel" aria-label="Promociones destacadas" onKeyDown={handleKeyDown} onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)} onFocus={() => setIsPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsPaused(false); }} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={finishPointerGesture} onPointerCancel={finishPointerGesture} onPointerLeave={finishPointerGesture} onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}>
-        <div className="promotion-carousel__viewport">
-          {promotions.map((promotion, index) => {
+      <div className="promotion-carousel__viewport">
+          {resolvedPromotions.map((promotion, index) => {
             const product = promotion.products[0];
             const isActive = index === activeIndex;
-            return <article key={promotion.id} className={`promotion-slide promotion-slide--${promotion.accent} promotion-slide--${promotion.id} ${isActive ? 'promotion-slide--active' : ''}`} aria-hidden={!isActive} aria-roledescription="diapositiva" aria-label={`${index + 1} de ${promotions.length}: ${promotion.title}`}>
+            return <article key={promotion.id} className={`promotion-slide promotion-slide--${promotion.accent} promotion-slide--${promotion.id} ${isActive ? 'promotion-slide--active' : ''}`} aria-hidden={!isActive} aria-roledescription="diapositiva" aria-label={`${index + 1} de ${resolvedPromotions.length}: ${promotion.title}`}>
               <div className="promotion-slide__copy">
                 {promotion.id !== 'case-pair' && <span className="promotion-slide__eyebrow">{promotion.eyebrow}</span>}<h3>{promotion.title}</h3><p>{promotion.description}</p>
-                {promotion.id === 'airpods' && <span className="promotion-slide__detail">AirPods 4 · {caseProduct?.colors?.length || 0} colores de estuche</span>}
-                {promotion.id === 'case-pair' && <span className="promotion-slide__detail">Estuche para iPhone + estuche para AirPods</span>}
+                {(promotion.secondaryText || promotion.id === 'airpods' || promotion.id === 'case-pair') && <span className="promotion-slide__detail">{promotion.secondaryText || (promotion.id === 'airpods' ? `AirPods 4 · ${caseProduct?.colors?.length || 0} colores de estuche` : 'Estuche para iPhone + estuche para AirPods')}</span>}
                 {startingPrice && isActive && <span className="promotion-slide__price"><small>{promotion.label}</small> {formatCRC(startingPrice)}</span>}
-                <button className="button promotion-slide__cta" type="button" onClick={openConfigurator} tabIndex={isActive ? 0 : -1}>{promotion.id === 'case-pair' ? 'Elegir combo' : 'Personalizar promoción'} <ArrowRight size={17} aria-hidden="true" /></button>
+                <button className="button promotion-slide__cta" type="button" onClick={openConfigurator} tabIndex={isActive ? 0 : -1}>{promotion.buttonText || (promotion.id === 'case-pair' ? 'Elegir combo' : 'Personalizar promoción')} <ArrowRight size={17} aria-hidden="true" /></button>
               </div>
-              <div className="promotion-slide__media"><div className="promotion-slide__halo" aria-hidden="true" /><ProductImage product={product} className="promotion-slide__image" eager={index === 0} />{promotion.id === 'airpods' && caseProduct?.colors?.[0] && <img className="promotion-slide__case" src={caseProduct.colors[0].image} alt="Estuche compatible para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}{promotion.id === 'case-pair' && caseProduct?.image && <img className="promotion-slide__case promotion-slide__case--pair" src={caseProduct.image} alt="Segundo estuche para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}</div>
+              <div className="promotion-slide__media"><div className="promotion-slide__halo" aria-hidden="true" />{promotion.imageUrl ? <img className="promotion-slide__image" src={promotion.imageUrl} alt={promotion.imageAlt} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /> : <ProductImage product={product} className="promotion-slide__image" eager={index === 0} />}{promotion.id === 'airpods' && caseProduct?.colors?.[0] && <img className="promotion-slide__case" src={caseProduct.colors[0].image} alt="Estuche compatible para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}{promotion.id === 'case-pair' && caseProduct?.image && <img className="promotion-slide__case promotion-slide__case--pair" src={caseProduct.image} alt="Segundo estuche para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}</div>
             </article>;
           })}
         </div>
         <button className="promotion-carousel__arrow promotion-carousel__arrow--prev" type="button" aria-label="Ver promoción anterior" onClick={() => { pauseForInteraction(true); moveTo(activeIndex - 1); }}><ChevronDown size={20} aria-hidden="true" /></button>
         <button className="promotion-carousel__arrow promotion-carousel__arrow--next" type="button" aria-label="Ver siguiente promoción" onClick={() => { pauseForInteraction(true); moveTo(activeIndex + 1); }}><ChevronDown size={20} aria-hidden="true" /></button>
-        <div className="promotion-carousel__dots" role="group" aria-label="Seleccionar promoción">{promotions.map((promotion, index) => <button key={promotion.id} type="button" className={`promotion-carousel__dot ${index === activeIndex ? 'promotion-carousel__dot--active' : ''}`} aria-label={`Ir a ${promotion.title}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => { pauseForInteraction(true); moveTo(index); }} />)}</div>
+        <div className="promotion-carousel__dots" role="group" aria-label="Seleccionar promoción">{resolvedPromotions.map((promotion, index) => <button key={promotion.id} type="button" className={`promotion-carousel__dot ${index === activeIndex ? 'promotion-carousel__dot--active' : ''}`} aria-label={`Ir a ${promotion.title}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => { pauseForInteraction(true); moveTo(index); }} />)}</div>
         <p className="sr-only" aria-live="polite">{activePromotion.title}, {featuredProduct.name}</p>
       </div>
       <dialog ref={dialogRef} className="promotion-dialog" aria-labelledby="promotion-dialog-title" onClose={() => setIsConfiguratorOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) closeConfigurator(); }}>

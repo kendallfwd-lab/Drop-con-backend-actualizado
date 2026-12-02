@@ -6,5 +6,6 @@ export function getFallbackData() {
     catalog: new ProductCatalog(data.products),
     settings: data.settings,
     siteSections: data.siteSections,
+    promotions: [],
   };
 }
