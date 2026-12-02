@@ -75,17 +75,16 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  if (!resolvedPromotions.length) return null;
   const activePromotion = resolvedPromotions[activeIndex] || resolvedPromotions[0];
-  const featuredProduct = activePromotion.products[0];
+  const featuredProduct = activePromotion?.products?.[0];
   const caseProduct = catalog.find('estuches-airpods');
   const iphoneCaseProduct = catalog.find('estuches-iphone');
   const selectedModel = catalog.find(selectedModelId) || featuredProduct;
   const selectedColor = caseProduct?.colors?.find((color) => color.name === selectedCaseColor) || caseProduct?.colors?.[0];
   const selectedIphonePairColor = iphoneCaseProduct?.colors?.find((color) => color.name === selectedIphoneCaseColor) || iphoneCaseProduct?.colors?.[0];
   const selectedPairColor = caseProduct?.colors?.find((color) => color.name === selectedPairCaseColor) || caseProduct?.colors?.[0];
-  const prices = activePromotion.products.flatMap((product) => product.variants?.length ? product.variants.map((variant) => variant.priceCRC) : [product.priceCRC]).filter(Number.isFinite);
-  const startingPrice = activePromotion.fixedPriceCRC || (prices.length ? Math.min(...prices) : null);
+  const prices = activePromotion?.products?.flatMap((product) => product.variants?.length ? product.variants.map((variant) => variant.priceCRC) : [product.priceCRC]).filter(Number.isFinite) || [];
+  const startingPrice = activePromotion?.fixedPriceCRC || (prices.length ? Math.min(...prices) : null);
   const openConfigurator = () => {
     pauseForInteraction(true);
     if (activePromotion.id === 'case-pair') {
@@ -107,7 +106,7 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
     setIsConfiguratorOpen(true);
   };
   const closeConfigurator = () => setIsConfiguratorOpen(false);
-  const inquiryHref = createAirpodsPromotionWhatsAppUrl(settings.whatsappPhone, { modelName: selectedModel.name, colorName: selectedColor?.name });
+  const inquiryHref = createAirpodsPromotionWhatsAppUrl(settings.whatsappPhone, { modelName: selectedModel?.name, colorName: selectedColor?.name });
   const casePairInquiryHref = createCasePairPromotionWhatsAppUrl(settings.whatsappPhone, { iphoneModel: selectedIphoneCaseModel, iphoneColorName: selectedIphonePairColor?.name, airpodsModel: selectedAirpodsCaseModel, colorName: selectedPairColor?.name });
 
   useEffect(() => {
@@ -132,6 +131,7 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
       document.body.style.overscrollBehavior = previousOverscrollBehavior;
     };
   }, [isConfiguratorOpen]);
+  if (!resolvedPromotions.length) return null;
   const handleKeyDown = (event) => {
     if (event.key === 'ArrowLeft') { event.preventDefault(); pauseForInteraction(true); moveTo(activeIndex - 1); }
     if (event.key === 'ArrowRight') { event.preventDefault(); pauseForInteraction(true); moveTo(activeIndex + 1); }
