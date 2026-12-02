@@ -100,5 +100,17 @@
 }
 
 .dz-chat-thread:focus-within .dz-thread-delete{display:grid}
+.dz-assistant-app{transition:grid-template-columns .22s ease}
+.dz-assistant-app.history-collapsed{grid-template-columns:0 minmax(0,1fr)}
+.dz-assistant-app.history-collapsed .dz-chat-history{visibility:hidden;opacity:0;transform:translateX(-12px);pointer-events:none;padding-left:0;padding-right:0}
+.dz-chat-history{transition:opacity .18s ease,transform .22s ease,visibility .22s ease}
+.dz-chat-history-head-actions{display:flex;align-items:center;gap:6px}
+.dz-chat-history-head-actions button{flex:none}
+.dz-chat-sidebar-collapse{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:30px;margin:0 0 8px;border:1px solid #e6e5f4;border-radius:9px;background:#fff;color:#695ee7;cursor:pointer;font:inherit;font-size:9px;font-weight:650}
+.dz-chat-sidebar-collapse:hover,.dz-chat-history-head-actions button:hover,.dz-chat-history-desktop-toggle:hover{background:#f3f1ff}
+.dz-chat-history-desktop-toggle{position:absolute;z-index:2;left:15px;top:19px;width:35px;height:35px;display:grid;place-items:center;border:1px solid #e6e5f4;border-radius:10px;background:#fff;color:#695ee7;cursor:pointer}
+.dz-chat-main{position:relative}
 .dz-chat-jump{position:absolute;right:clamp(12px,3vw,28px);bottom:14px;z-index:3;display:inline-flex;align-items:center;gap:6px;border:1px solid #d9d5fb;border-radius:999px;background:#fff;color:#5c51dc;padding:8px 11px;box-shadow:0 8px 22px #312d721c;font:inherit;font-size:10px;font-weight:700;cursor:pointer}.dz-chat-jump:hover{background:#f4f2ff}.dz-chat-messages{position:relative}
+@media(min-width:761px){.dz-chat-header{padding-left:66px}}
 @media(max-width:760px){.dz-content-assistant>.dz-assistant-app{border:1px solid #e7e8ef;border-radius:15px;box-shadow:0 9px 25px #22223a08}.dz-content-assistant{padding:0 12px 10px}.dz-chat-jump{right:14px;bottom:10px;font-size:9px}}
+@media(max-width:760px){.dz-chat-history-desktop-toggle{display:none}.dz-assistant-app.history-collapsed{grid-template-columns:1fr}.dz-assistant-app.history-open .dz-chat-history{visibility:visible;opacity:1;transform:none;pointer-events:auto}}
