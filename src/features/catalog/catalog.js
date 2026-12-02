@@ -86,6 +86,6 @@ export class ProductService {
       this.getJson('/siteSections', signal),
       promotionsRequest,
     ]);
-    return { catalog: new ProductCatalog(products), settings, siteSections, promotions: promotions.items || [] };
+    return { catalog: new ProductCatalog(products), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
   }
 }

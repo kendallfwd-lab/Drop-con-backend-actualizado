@@ -7,5 +7,6 @@ export function getFallbackData() {
     settings: data.settings,
     siteSections: data.siteSections,
     promotions: [],
+    hiddenPromotionKeys: [],
   };
 }

@@ -27,7 +27,7 @@ function dynamicDefinition(item) {
   };
 }
 
-export default function PromotionsCarousel({ catalog, settings, promotions = [], onSelect, reducedMotion }) {
+export default function PromotionsCarousel({ catalog, settings, promotions = [], hiddenPromotionKeys = [], onSelect, reducedMotion }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isConfiguratorOpen, setIsConfiguratorOpen] = useState(false);
@@ -47,7 +47,8 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
   const dynamicPromotions = promotions.filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
   // New published promotions take the first carousel positions. The original
   // curated promotions remain visible and are never replaced by an AI draft.
-  const definitions = [...dynamicPromotions, ...promotionDefinitions];
+  const hiddenKeys = new Set(hiddenPromotionKeys);
+  const definitions = [...dynamicPromotions, ...promotionDefinitions.filter((definition) => !hiddenKeys.has(definition.id))];
   const resolvedPromotions = definitions.map((definition) => ({
     ...definition,
     products: definition.productIds.map((id) => catalog.find(id)).filter(Boolean),

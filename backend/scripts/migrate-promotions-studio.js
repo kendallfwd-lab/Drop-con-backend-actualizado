@@ -25,6 +25,7 @@ const columns = {
   placement: "VARCHAR(60) NOT NULL DEFAULT 'exclusive-prices'",
   action_type: "VARCHAR(50) NOT NULL DEFAULT 'open-product'",
   status: "ENUM('draft','scheduled','published','paused','archived') NOT NULL DEFAULT 'draft'",
+  archived_from_status: "ENUM('draft','scheduled','published','paused') NULL",
   source: "ENUM('manual','ai','migrated') NOT NULL DEFAULT 'manual'",
   sort_order: 'INT NOT NULL DEFAULT 0',
   published_at: 'DATETIME NULL',

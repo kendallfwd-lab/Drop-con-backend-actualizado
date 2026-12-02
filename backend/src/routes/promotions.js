@@ -15,7 +15,8 @@ router.get('/active', async (_req, res, next) => {
       product_ids AS productIds,price_crc AS priceCRC,promotion_type AS promotionType,placement,action_type AS actionType,sort_order AS sortOrder,source
       FROM promotions WHERE active=1 AND status='published' AND (source IS NULL OR source<>'migrated') AND starts_at<=CURRENT_DATE() AND ends_at>=CURRENT_DATE()
       ORDER BY sort_order ASC, published_at DESC, id ASC`);
-    res.json({ items: rows.map((row) => ({ ...row, productIds: parseProducts(row.productIds), priceCRC: row.priceCRC == null ? null : Number(row.priceCRC) })) });
+    const [hidden] = await pool.execute("SELECT legacy_key AS legacyKey FROM promotions WHERE source='migrated' AND status='archived' AND legacy_key IS NOT NULL");
+    res.json({ items: rows.map((row) => ({ ...row, productIds: parseProducts(row.productIds), priceCRC: row.priceCRC == null ? null : Number(row.priceCRC) })), hiddenLegacyKeys: hidden.map((row) => row.legacyKey) });
   } catch (error) { next(error); }
 });
 
