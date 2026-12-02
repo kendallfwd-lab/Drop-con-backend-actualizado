@@ -4,6 +4,8 @@ work/
 *.log
 .vercel
 .env*
+!.env.example
+!backend/.env.example
 
 # Backend admin: no subas variables ni credenciales.
 backend/.env

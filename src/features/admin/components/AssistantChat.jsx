@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, MessageSquarePlus, MessagesSquare, Search, Send, Trash2, Sparkles } from 'lucide-react';
+import { ArrowDown, Copy, MessageSquarePlus, MessagesSquare, RotateCcw, Search, Send, Trash2, Sparkles } from 'lucide-react';
 import { adminRequest } from '../api/adminApi.js';
 import LightningMascot from './LightningMascot.jsx';
 import '../styles/assistant-chat.css';
@@ -12,7 +12,7 @@ const prompts = [
 ];
 const now = () => new Date().toISOString();
 const makeThread = () => ({ id: crypto.randomUUID(), title: 'Nueva conversación', createdAt: now(), updatedAt: now(), messages: [] });
-const storageKey = user => `dropzone:assistant:${user?.id || user?.sub || user?.email || 'admin'}`;
+const storageKey = user => `dropzone:assistant:v2:${user?.id || user?.sub || user?.email || 'admin'}`;
 
 function loadStoredThreads(key) {
   try { const parsed = JSON.parse(localStorage.getItem(key) || '{}'); return { threads: Array.isArray(parsed.threads) ? parsed.threads : [], activeId: parsed.activeId || null }; }
@@ -34,14 +34,17 @@ export default function AssistantChat({ user }) {
   const [selectedAgent, setSelectedAgent] = useState('');
   const [geminiAvailable, setGeminiAvailable] = useState(false);
   const endRef = useRef(null);
+  const followLatestRef = useRef(true);
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const current = threads.find(thread => thread.id === activeId) || null;
   const visibleThreads = threads.filter(thread => thread.title.toLowerCase().includes(historySearch.toLowerCase())).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   useEffect(() => { adminRequest('/agents').then(result => { setAgents(result.items || []); setSelectedAgent(result.items?.[0]?.id || ''); setGeminiAvailable(Boolean(result.geminiAvailable)); }).catch(() => {}); }, []);
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify({ threads: threads.slice(0, 30), activeId })); } catch { /* El historial de este navegador puede estar desactivado o lleno. */ } }, [key, threads, activeId]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [activeId, current?.messages?.length, busy]);
+  useEffect(() => { if (followLatestRef.current) endRef.current?.scrollIntoView({ behavior: current?.messages?.length > 1 ? 'smooth' : 'auto', block: 'end' }); }, [activeId, current?.messages?.length, busy]);
 
-  const newConversation = () => { const thread = makeThread(); setThreads(items => [thread, ...items].slice(0, 30)); setActiveId(thread.id); setDraft(''); };
+  const newConversation = () => { const thread = makeThread(); followLatestRef.current = true; setShowJumpToLatest(false); setThreads(items => [thread, ...items].slice(0, 30)); setActiveId(thread.id); setDraft(''); };
+  const resetAssistant = () => { followLatestRef.current = true; setShowJumpToLatest(false); setThreads([]); setActiveId(null); setDraft(''); setHistorySearch(''); setHistoryOpen(false); };
   const deleteConversation = (id, event) => {
     event?.stopPropagation();
     const next = threads.filter(thread => thread.id !== id);
@@ -52,11 +55,11 @@ export default function AssistantChat({ user }) {
     event?.preventDefault();
     const question = String(text || '').trim();
     if (!question || busy) return;
-    let thread = current;
-    if (!thread) { thread = makeThread(); setThreads(items => [thread, ...items]); setActiveId(thread.id); }
+    const thread = current || makeThread();
     const userMessage = { id: crypto.randomUUID(), role: 'user', content: question, createdAt: now() };
-    setDraft(''); setBusy(true);
-    setThreads(items => items.map(item => item.id === thread.id ? { ...item, title: item.messages.length ? item.title : question.slice(0, 52), updatedAt: now(), messages: [...item.messages, userMessage] } : item));
+    followLatestRef.current = true; setShowJumpToLatest(false); setDraft(''); setBusy(true);
+    if (current) setThreads(items => items.map(item => item.id === thread.id ? { ...item, title: item.messages.length ? item.title : question.slice(0, 52), updatedAt: now(), messages: [...item.messages, userMessage] } : item));
+    else { setThreads(items => [{ ...thread, title: question.slice(0, 52), updatedAt: now(), messages: [userMessage] }, ...items].slice(0, 30)); setActiveId(thread.id); }
     try {
       const result = answerMode === 'gemini' && selectedAgent ? await adminRequest(`/agents/${selectedAgent}/run`, { method: 'POST', body: JSON.stringify({ message: question }) }) : await adminRequest('/assistant/query', { method: 'POST', body: JSON.stringify({ message: question }) });
       const selectedAgentName = agents.find(agent => agent.id === selectedAgent)?.name;
@@ -68,6 +71,8 @@ export default function AssistantChat({ user }) {
     } finally { setBusy(false); }
   };
   const onComposerKeyDown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); sendMessage(event); } };
+  const handleMessagesScroll = event => { const element = event.currentTarget; const isAtLatest = element.scrollHeight - element.scrollTop - element.clientHeight < 48; followLatestRef.current = isAtLatest; setShowJumpToLatest(!isAtLatest); };
+  const jumpToLatest = () => { followLatestRef.current = true; setShowJumpToLatest(false); endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); };
 
   return (
     <section className={`dz-assistant-app${historyOpen ? ' history-open' : ''}`} aria-label="Chat IA de Drop Zone">
@@ -82,14 +87,14 @@ export default function AssistantChat({ user }) {
       </aside>
 
       <div className="dz-chat-main">
-        <header className="dz-chat-header"><button type="button" className="dz-chat-mobile-history" onClick={() => setHistoryOpen(value => !value)} aria-label="Abrir conversaciones"><MessagesSquare size={18}/></button><div className="dz-chat-header-mascot"><LightningMascot size="small" waving/><span className="dz-chat-online-dot"/></div><div><h2>IA de Drop Zone</h2><p>Consultas directas a MySQL y documentos internos</p></div><span className="dz-chat-source-badge">{answerMode === 'data' ? 'Datos directos · sin Gemini' : 'Respuesta Gemini'}</span><button type="button" className="dz-chat-new-button" onClick={newConversation} aria-label="Nueva conversación" title="Nueva conversación"><MessageSquarePlus size={17}/></button></header>
+        <header className="dz-chat-header"><button type="button" className="dz-chat-mobile-history" onClick={() => setHistoryOpen(value => !value)} aria-label="Abrir conversaciones"><MessagesSquare size={18}/></button><div className="dz-chat-header-mascot"><LightningMascot size="small" waving/><span className="dz-chat-online-dot"/></div><div><h2>IA de Drop Zone</h2><p>Consultas directas a MySQL y documentos internos</p></div><span className="dz-chat-source-badge">{answerMode === 'data' ? 'Datos directos · sin Gemini' : 'Respuesta Gemini'}</span><button type="button" className="dz-chat-reset-button" onClick={resetAssistant} aria-label="Reiniciar chat" title="Reiniciar chat y mostrar la bienvenida"><RotateCcw size={16}/><span>Reiniciar</span></button><button type="button" className="dz-chat-new-button" onClick={newConversation} aria-label="Nueva conversación" title="Nueva conversación"><MessageSquarePlus size={17}/></button></header>
         <div className="dz-chat-modebar"><label><span>Responder con</span><select value={answerMode} onChange={event => setAnswerMode(event.target.value)}><option value="data">MySQL + documentos</option><option value="gemini" disabled={!geminiAvailable}>Agentes Gemini {!geminiAvailable ? '(configura la clave en el backend)' : ''}</option></select></label>{answerMode === 'gemini' && <label><span>Agente</span><select value={selectedAgent} onChange={event => setSelectedAgent(event.target.value)}>{agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label>}{answerMode === 'data' && <small><Sparkles size={13}/> Las métricas y políticas se consultan directamente en las fuentes.</small>}</div>
-        <div className={`dz-chat-messages ${current?.messages?.length ? 'has-messages' : ''}`}>
+        <div className={`dz-chat-messages ${current?.messages?.length ? 'has-messages' : ''}`} onScroll={handleMessagesScroll}>
           {!current?.messages?.length ? <div className="dz-chat-welcome"><LightningMascot size="large" waving/><span className="dz-chat-eyebrow">ASISTENTE ADMINISTRATIVO</span><h3>¿Qué necesitas saber de Drop Zone?</h3><p>Pregúntame por ventas, pedidos, productos, precios, existencias y documentos aprobados. Consulto los datos actuales y te indico de dónde vienen.</p><div className="dz-chat-suggestions">{prompts.map(prompt => <button type="button" key={prompt} onClick={() => sendMessage(null, prompt)}><span><LightningMascot size="tiny"/></span>{prompt}</button>)}</div></div> : <div className="dz-chat-message-list">{current.messages.map(message => <article key={message.id} className={`dz-chat-message ${message.role}${message.failed ? ' failed' : ''}`}>
             {message.role === 'assistant' && <LightningMascot size="tiny"/>}
             <div className="dz-chat-bubble-wrap"><div className="dz-chat-bubble"><p>{message.content}</p></div><div className="dz-chat-message-meta"><time>{timeLabel(message.createdAt)}</time>{message.demo && <span>Modo demostración</span>}{message.sources?.map(source => <span key={source}>{source}</span>)}{message.role === 'assistant' && <button type="button" onClick={() => navigator.clipboard?.writeText(message.content)} title="Copiar respuesta" aria-label="Copiar respuesta"><Copy size={13}/></button>}</div></div>
           </article>)}{busy && <div className="dz-chat-message assistant dz-chat-thinking"><LightningMascot size="tiny" waving/><div className="dz-chat-bubble"><span className="dz-chat-typing"><i/><i/><i/></span><small>Consultando datos y documentos…</small></div></div>}<div ref={endRef}/></div>}
-        </div>
+          {showJumpToLatest&&<button type="button" className="dz-chat-jump" onClick={jumpToLatest}><ArrowDown size={15}/> Volver al último mensaje</button>}</div>
         <div className="dz-chat-composer-area"><form className="dz-chat-composer" onSubmit={sendMessage}><textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onComposerKeyDown} rows={2} maxLength={1200} placeholder="Pregunta sobre la tienda, ventas o inventario…" aria-label="Escribe tu pregunta"/><button type="submit" disabled={busy || !draft.trim()} aria-label="Enviar mensaje"><Send size={18}/></button></form><div className="dz-chat-composer-note"><span>Rayo puede equivocarse. Verifica los datos importantes en sus fuentes.</span><span>{draft.length}/1200 · Enter para enviar · Shift+Enter para nueva línea</span></div></div>
       </div>
     </section>

@@ -3,7 +3,12 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 const AuthContext = createContext(null);
 async function request(path, options = {}) {
   const base = String(import.meta.env.VITE_ADMIN_API_URL || '').replace(/\/$/, '');
-  const response = await fetch(`${base}${path}`, { credentials: 'include', ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+  let response;
+  try {
+    response = await fetch(`${base}${path}`, { credentials: 'include', ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+  } catch {
+    throw new Error('No se pudo conectar con el servicio de acceso. Ejecutá "npm run dev" desde la carpeta principal y volvé a intentarlo.');
+  }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.message || 'No se pudo completar la solicitud.');
   return body;

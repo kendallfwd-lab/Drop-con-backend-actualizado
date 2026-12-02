@@ -45,9 +45,8 @@ export default function AdminLogin() {
     <div className="dz-login-orb dz-login-orb-two" />
     <div className="dz-login-layout">
       <section className="dz-login-intro" aria-label="Panel administrativo de Drop Zone">
-        <a href="/" className="dz-login-brand" aria-label="Volver a Drop Zone"><span className="dz-brand-mark">D<span>Z</span></span><span>DROP<span>ZONE</span><small>CONTROL CENTER</small></span></a>
+        <a href="/" className="dz-login-brand dz-login-brand-image" aria-label="Volver a Drop Zone"><span className="dz-login-logo-wrap"><img src="/images/logo-dropzone.png" alt="Drop Zone" /></span></a>
         <div className="dz-login-intro-copy">
-          <span className="dz-login-kicker"><Sparkles size={15} /> OPERACIONES CENTRALIZADAS</span>
           <h1>Tu tienda, clara.<br /><em>Tu equipo, conectado.</em></h1>
           <p>Gestioná ventas, inventario y decisiones del día desde un espacio creado para Drop Zone.</p>
         </div>
@@ -59,7 +58,7 @@ export default function AdminLogin() {
       </section>
 
       <section className="dz-login-card" aria-labelledby="login-title">
-        <a href="/" className="dz-login-brand dz-login-brand-mobile" aria-label="Volver a Drop Zone"><span className="dz-brand-mark">D<span>Z</span></span><span>DROP<span>ZONE</span><small>CONTROL CENTER</small></span></a>
+        <a href="/" className="dz-login-brand dz-login-brand-image dz-login-brand-mobile" aria-label="Volver a Drop Zone"><span className="dz-login-logo-wrap"><img src="/images/logo-dropzone.png" alt="Drop Zone" /></span></a>
         <div className="dz-login-icon"><LockKeyhole size={21} /></div>
         <div className="dz-login-eyebrow"><span className="dz-live-dot" /> ACCESO ADMINISTRATIVO</div>
         <h1 id="login-title">Qué bueno verte.</h1>
