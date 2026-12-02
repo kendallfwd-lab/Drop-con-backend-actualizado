@@ -15,6 +15,7 @@
   border-right: 0;
   box-shadow: none;
 }
+.dz-chat-welcome > .dz-mascot-large { display: none; }
 @media (max-width: 760px) {
   .dz-content-assistant { height: calc(100dvh - 58px); }
 }
