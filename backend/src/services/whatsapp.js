@@ -22,6 +22,8 @@ export function buildInvoiceMessage(invoice) {
     `Te compartimos tu comprobante comercial interno ${invoice.invoiceNumber}.`,
     detail,
     `Total: ₡${new Intl.NumberFormat('es-CR').format(Number(invoice.totalCRC || 0))}`,
+    `Pago: ${invoice.paymentStatus || 'Pendiente'}${invoice.paymentMethod ? ` · ${invoice.paymentMethod}` : ''}`,
+    invoice.deliveryAddress ? `Entrega: ${invoice.deliveryAddress}` : '',
     'Gracias por elegir Drop Zone CR.',
   ].filter(Boolean).join('\n');
 }

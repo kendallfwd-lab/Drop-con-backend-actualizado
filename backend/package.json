@@ -9,8 +9,10 @@
     "schema": "node scripts/apply-schema.js",
     "seed:catalog": "node scripts/seed.js",
     "seed:demo": "node scripts/seed.js --demo",
+    "seed:billing-demo": "node scripts/seed-billing-demo.js",
     "migrate:operational": "node scripts/migrate-operational-data.js",
-    "migrate:billing": "node scripts/migrate-billing.js && node scripts/migrate-billing-delivery.js",
+    "migrate:billing": "node scripts/migrate-billing.js && node scripts/migrate-billing-delivery.js && node scripts/migrate-billing-details.js",
+    "migrate:billing-details": "node scripts/migrate-billing-details.js",
     "migrate:billing-delivery": "node scripts/migrate-billing-delivery.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node --test"
