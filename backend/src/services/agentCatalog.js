@@ -6,5 +6,6 @@ export const AGENTS = [
   { id:'support-triage', name:'Clasificador de consultas', purpose:'Clasificar una consulta del cliente y sugerir respuesta.', roles:['admin','colaborador'], input:'Consulta sin datos de pago', output:'Prioridad, categoría y respuesta sugerida' },
   { id:'finance-review', name:'Analista financiero', purpose:'Resumir ingresos y margen estimado si existen costos registrados.', roles:['admin','auditor'], input:'Pregunta financiera', output:'Resumen, supuestos y datos faltantes' },
   { id:'invoice-reader', name:'Lector de comprobantes', purpose:'Extraer campos de texto de un comprobante pegado por el usuario.', roles:['admin','colaborador'], input:'Texto de comprobante; no adjuntos', output:'JSON con proveedor, fecha, subtotal, impuesto y total' },
+  { id:'billing-assistant', name:'Asistente de facturación', purpose:'Revisar y preparar comprobantes comerciales internos con datos verificados.', roles:['admin','colaborador'], input:'Pregunta o factura a revisar', output:'Validación, faltantes y recomendaciones' },
   { id:'privacy-review', name:'Revisor de privacidad', purpose:'Revisar una operación propuesta contra las reglas internas de minimización de datos.', roles:['admin','auditor'], input:'Proceso descrito sin datos personales', output:'Hallazgos y medidas sugeridas' },
 ];

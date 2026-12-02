@@ -108,15 +108,39 @@ CREATE TABLE IF NOT EXISTS order_idempotency (
 CREATE TABLE IF NOT EXISTS invoices (
   id CHAR(36) NOT NULL PRIMARY KEY,
   invoice_number VARCHAR(24) NOT NULL UNIQUE,
-  order_id CHAR(36) NOT NULL UNIQUE,
+  order_id CHAR(36) NULL UNIQUE,
+  customer_id BIGINT UNSIGNED NULL,
   customer_name VARCHAR(140) NOT NULL,
   customer_email VARCHAR(190) NULL,
   subtotal_crc INT UNSIGNED NOT NULL,
   tax_crc INT UNSIGNED NOT NULL,
   total_crc INT UNSIGNED NOT NULL,
   status ENUM('Emitida','Anulada') NOT NULL DEFAULT 'Emitida',
+  payment_status ENUM('Pendiente','Parcial','Pagado') NOT NULL DEFAULT 'Pendiente',
+  origin ENUM('manual','pedido','ia') NOT NULL DEFAULT 'manual',
+  currency CHAR(3) NOT NULL DEFAULT 'CRC',
+  notes TEXT NULL,
+  verification_code CHAR(36) NULL,
   issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_invoice_order FOREIGN KEY (order_id) REFERENCES orders(id)
+  CONSTRAINT fk_invoice_order FOREIGN KEY (order_id) REFERENCES orders(id),
+  CONSTRAINT fk_invoice_customer FOREIGN KEY (customer_id) REFERENCES customers(id)
+);
+
+CREATE TABLE IF NOT EXISTS invoice_items (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  invoice_id CHAR(36) NOT NULL,
+  product_id VARCHAR(120) NULL,
+  sku VARCHAR(120) NULL,
+  product_name VARCHAR(180) NOT NULL,
+  description VARCHAR(500) NULL,
+  quantity DECIMAL(12,3) NOT NULL DEFAULT 1,
+  unit_price_crc DECIMAL(12,2) NOT NULL DEFAULT 0,
+  discount_crc DECIMAL(12,2) NOT NULL DEFAULT 0,
+  tax_rate DECIMAL(5,2) NOT NULL DEFAULT 13.00,
+  line_total_crc DECIMAL(12,2) NOT NULL DEFAULT 0,
+  CONSTRAINT fk_invoice_item_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+  CONSTRAINT fk_invoice_item_product FOREIGN KEY (product_id) REFERENCES products(id),
+  INDEX idx_invoice_items_invoice (invoice_id)
 );
 
 CREATE TABLE IF NOT EXISTS promotions (

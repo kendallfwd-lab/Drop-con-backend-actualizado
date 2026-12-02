@@ -5,6 +5,7 @@ import { AGENTS } from './agentCatalog.js';
 export { AGENTS };
 
 const descriptions = {
+  'billing-assistant':'Ayuda a revisar comprobantes comerciales internos de Drop Zone. Usa solo las facturas, líneas y totales del contexto autorizado; nunca cambies cálculos, inventes clientes o afirmes validez fiscal. Señala faltantes y recuerda que el documento no sustituye la factura electrónica oficial.',
   'store-rag':'Responde como asistente operativo de Drop Zone CR. Usa unicamente el contexto recuperado, incluyendo catalogo, inventario y ventas. Si preguntan por el producto mas vendido, usa topSellingProducts y explica el periodo disponible. Si isDemo es true, aclara que son datos de demostracion. Si no hay evidencia, indicalo. No inventes datos ni reveles datos personales.',
   'sales-analyst':'Analiza las métricas de ventas de Drop Zone. Separa hechos de hipótesis, identifica si son datos demo y ofrece hasta tres acciones concretas.',
   'inventory-advisor':'Prioriza reposición usando solo productos con conteo confirmado. No recomiendes comprar una cantidad que no puedas justificar con los datos.',
@@ -40,6 +41,10 @@ async function buildContext(agentId,input) {
     const [[setting]]=await pool.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_mode'");
     return {products,topSellingProducts,salesSummary,inventorySummary,isDemo:setting?.setting_value==='true',salesPeriod:'Todos los pedidos registrados',knowledge:['Drop Zone CR opera en Costa Rica.','Toda promocion requiere revision humana antes de publicarse.','Los comprobantes de este modulo son internos y no sustituyen factura electronica oficial.']};
   }
+  if(agentId==='billing-assistant'){
+    const [invoices]=await pool.execute("SELECT invoice_number AS invoiceNumber,customer_name AS customerName,subtotal_crc AS subtotalCRC,tax_crc AS taxCRC,total_crc AS totalCRC,payment_status AS paymentStatus,origin,issued_at AS issuedAt FROM invoices ORDER BY issued_at DESC LIMIT 20");
+    return {invoices,request:String(input).slice(0,1000),rules:['Los totales son calculados por el backend y no deben modificarse desde la IA.','El comprobante es interno y no sustituye factura electrónica oficial.']};
+  }
   if(agentId==='privacy-review')return {principles:['finalidad clara','mínimo de datos','acceso por rol','retención definida','verificación de identidad antes de solicitudes de derechos'],notice:'Política en borrador; obtener revisión responsable antes de publicar.'};
   if(agentId==='invoice-reader')return {expectedFields:['supplier','date','subtotalCRC','taxCRC','totalCRC','currency','missingFields'],note:'No validar autenticidad tributaria ni usar información financiera sensible.'};
   return {allowedTopics:['estado de pedido','entrega','garantía','catálogo','horarios'],note:'No se entrega al agente información personal de clientes.'};
@@ -65,7 +70,7 @@ export async function runAgent({ agentId, message, role, userId }) {
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw Object.assign(new Error(result.error?.message||'El proveedor de IA no respondió.'),{status:502});
   answer=result.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('')||'No se obtuvo una respuesta.';
-  }catch(error){await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(error.message||'Fallo de IA').slice(0,300),model]);throw error}
+  }catch(error){const failure=error.status?error:Object.assign(new Error('No fue posible contactar al proveedor de IA. Verificá GEMINI_API_KEY y la conectividad del servidor.'),{status:502});await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(failure.message||'Fallo de IA').slice(0,300),model]);throw failure}
   await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,1)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),`Respuesta generada (${answer.length} caracteres).`,model]);
   await pool.execute('INSERT INTO audit_logs(user_id,action,entity_type,details) VALUES(?,?,?,?)',[userId,'AI_QUERY',agent.id,JSON.stringify({model})]);
   return { agentId, agentName:agent.name, answer, model };

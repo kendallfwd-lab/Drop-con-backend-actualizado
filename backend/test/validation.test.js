@@ -40,8 +40,8 @@ test('allows only forward order-state transitions',()=>{
   assert.equal(canTransitionOrder('Entregado','Cancelado'),false);
   assert.equal(canTransitionOrder('Cancelado','Pagado'),false);
 });
-test('defines eight separate role-scoped business agents',()=>{
-  assert.equal(AGENTS.length,8);
-  assert.equal(new Set(AGENTS.map(agent=>agent.id)).size,8);
+test('defines role-scoped business agents',()=>{
+  assert.equal(AGENTS.length,9);
+  assert.equal(new Set(AGENTS.map(agent=>agent.id)).size,9);
   assert.equal(AGENTS.every(agent=>agent.name&&agent.purpose&&agent.input&&agent.output&&agent.roles.length),true);
 });
