@@ -145,3 +145,17 @@
   .dz-table-scroll td::before{font-size:9px}
   .dz-row-actions{flex-wrap:wrap;justify-content:flex-end}
 }
+
+/* Los listados usan todo el ancho disponible en escritorio y se adaptan sin
+   recortar columnas; en móvil se conserva el formato de fichas definido arriba. */
+@media (min-width:761px){
+  .dz-main{min-width:0;overflow-x:hidden}
+  .dz-content{width:100%;max-width:none;margin:0;padding:24px clamp(18px,2.8vw,48px) 22px}
+  .dz-content-assistant{width:100%;max-width:none}
+  .dz-panel,.dz-resource-panel,.dz-table-scroll{width:100%;min-width:0}
+  .dz-table-scroll{overflow-x:auto}
+  .dz-table-scroll table,.dz-resource-panel .dz-table-scroll table{width:100%;min-width:100%;table-layout:auto}
+  .dz-table-scroll th,.dz-table-scroll td{white-space:normal;overflow-wrap:anywhere}
+  .dz-table-scroll th:last-child,.dz-table-scroll td:last-child{width:1%;white-space:nowrap;overflow-wrap:normal}
+  .dz-resource-panel .dz-row-actions{flex-wrap:wrap}
+}
