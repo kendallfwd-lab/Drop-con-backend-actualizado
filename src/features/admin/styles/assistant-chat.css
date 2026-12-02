@@ -47,7 +47,7 @@
 .dz-chat-composer>button{width:39px;height:39px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:#665be8;color:white;cursor:pointer;transition:background .15s,transform .15s}.dz-chat-composer>button:hover:not(:disabled){background:#5146d4;transform:translateY(-1px)}.dz-chat-composer>button:disabled{background:#d6d4e8;color:#fff;cursor:not-allowed}
 .dz-chat-composer-note{display:flex;justify-content:space-between;gap:12px;padding:7px 3px 0;color:#a0a0ab;font-size:8px}
 .dz-mascot{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;vertical-align:middle}.dz-mascot img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;}
-.dz-mascot-tiny{width:25px;height:25px}.dz-mascot-small{width:44px;height:44px}.dz-mascot-medium{width:90px;height:90px}.dz-mascot-large{width:134px;height:134px}
+.dz-mascot-tiny{width:25px;height:25px}.dz-mascot-small{width:44px;height:44px}.dz-mascot-medium{width:90px;height:90px}.dz-mascot-large{width:clamp(140px,18vw,210px);height:clamp(140px,18vw,210px)}
 .dz-mascot-bounce{transform-origin:75px 76px;animation:dz-mascot-float 2.5s ease-in-out infinite}.dz-mascot-shine{fill:#51b4ff;opacity:.52}.dz-mascot-sparkles{animation:dz-mascot-spark 2s ease-in-out infinite alternate}
 .dz-mascot-arm-left{transform-origin:48px 75px;animation:dz-mascot-wave 1.8s ease-in-out infinite}.dz-mascot-arm-right{transform-origin:110px 70px;animation:dz-mascot-wave-right 2.2s ease-in-out infinite}
 .dz-mascot-box{transform-origin:113px 106px;animation:dz-mascot-box 2.5s ease-in-out infinite}
