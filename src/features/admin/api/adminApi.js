@@ -10,6 +10,8 @@ export const listProducts = () => adminRequest('/products');
 export const listInventory = () => adminRequest('/inventory');
 export const listCustomers = () => adminRequest('/customers');
 export const listInvoices = () => adminRequest('/invoices');
+export const prepareInvoiceWhatsApp = (invoiceId, format = 'message') => adminRequest(`/invoices/${encodeURIComponent(invoiceId)}/whatsapp/prepare`, { method: 'POST', body: JSON.stringify({ format }) });
+export const listInvoiceWhatsAppHistory = invoiceId => adminRequest(`/invoices/${encodeURIComponent(invoiceId)}/whatsapp/history`);
 export const listPromotions = () => adminRequest('/promotions');
 export const listUsers = () => adminRequest('/users');
 export const listAudit = () => adminRequest('/audit-logs');

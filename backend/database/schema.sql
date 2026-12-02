@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_id BIGINT UNSIGNED NULL,
   customer_name VARCHAR(140) NOT NULL,
   customer_email VARCHAR(190) NULL,
+  customer_phone_snapshot VARCHAR(40) NULL,
   status ENUM('Pendiente','Pagado','Preparación','Despachado','Entregado','Cancelado') NOT NULL DEFAULT 'Pendiente',
   total_crc INT UNSIGNED NOT NULL DEFAULT 0,
   stock_deducted TINYINT(1) NOT NULL DEFAULT 0,
@@ -112,6 +113,9 @@ CREATE TABLE IF NOT EXISTS invoices (
   customer_id BIGINT UNSIGNED NULL,
   customer_name VARCHAR(140) NOT NULL,
   customer_email VARCHAR(190) NULL,
+  customer_phone_snapshot VARCHAR(40) NULL,
+  whatsapp_recipient VARCHAR(40) NULL,
+  whatsapp_recipient_source VARCHAR(40) NULL,
   subtotal_crc INT UNSIGNED NOT NULL,
   tax_crc INT UNSIGNED NOT NULL,
   total_crc INT UNSIGNED NOT NULL,
@@ -121,6 +125,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   currency CHAR(3) NOT NULL DEFAULT 'CRC',
   notes TEXT NULL,
   verification_code CHAR(36) NULL,
+  template_version VARCHAR(40) NOT NULL DEFAULT 'dropzone-internal-v1',
   issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_invoice_order FOREIGN KEY (order_id) REFERENCES orders(id),
   CONSTRAINT fk_invoice_customer FOREIGN KEY (customer_id) REFERENCES customers(id)
@@ -141,6 +146,41 @@ CREATE TABLE IF NOT EXISTS invoice_items (
   CONSTRAINT fk_invoice_item_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
   CONSTRAINT fk_invoice_item_product FOREIGN KEY (product_id) REFERENCES products(id),
   INDEX idx_invoice_items_invoice (invoice_id)
+);
+
+CREATE TABLE IF NOT EXISTS invoice_documents (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  invoice_id CHAR(36) NOT NULL,
+  document_type ENUM('html','svg','png','pdf') NOT NULL,
+  file_name VARCHAR(180) NOT NULL,
+  mime_type VARCHAR(120) NOT NULL,
+  file_size BIGINT UNSIGNED NULL,
+  width_px INT UNSIGNED NULL,
+  height_px INT UNSIGNED NULL,
+  content_hash CHAR(64) NULL,
+  template_version VARCHAR(40) NOT NULL DEFAULT 'dropzone-internal-v1',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_invoice_document_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+  INDEX idx_invoice_documents_invoice (invoice_id)
+);
+
+CREATE TABLE IF NOT EXISTS invoice_delivery_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  invoice_id CHAR(36) NOT NULL,
+  channel ENUM('whatsapp') NOT NULL,
+  recipient VARCHAR(40) NULL,
+  recipient_source VARCHAR(40) NULL,
+  format ENUM('message','svg','png','pdf') NOT NULL DEFAULT 'message',
+  status ENUM('prepared','queued','accepted','sent','delivered','read','failed','cancelled') NOT NULL DEFAULT 'prepared',
+  provider_message_id VARCHAR(180) NULL,
+  attempt_number INT UNSIGNED NOT NULL DEFAULT 1,
+  error_message VARCHAR(500) NULL,
+  initiated_by BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_invoice_delivery_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
+  CONSTRAINT fk_invoice_delivery_user FOREIGN KEY (initiated_by) REFERENCES users(id),
+  INDEX idx_invoice_delivery_invoice (invoice_id, created_at)
 );
 
 CREATE TABLE IF NOT EXISTS promotions (
