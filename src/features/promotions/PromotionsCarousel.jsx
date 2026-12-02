@@ -45,8 +45,9 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
   const resumeTimeout = useRef(null);
 
   const dynamicPromotions = promotions.filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
-  const dynamicLegacyKeys = new Set(dynamicPromotions.map((item) => item.legacyKey).filter(Boolean));
-  const definitions = [...promotionDefinitions.filter((definition) => !dynamicLegacyKeys.has(definition.id)), ...dynamicPromotions];
+  // New published promotions take the first carousel positions. The original
+  // curated promotions remain visible and are never replaced by an AI draft.
+  const definitions = [...dynamicPromotions, ...promotionDefinitions];
   const resolvedPromotions = definitions.map((definition) => ({
     ...definition,
     products: definition.productIds.map((id) => catalog.find(id)).filter(Boolean),

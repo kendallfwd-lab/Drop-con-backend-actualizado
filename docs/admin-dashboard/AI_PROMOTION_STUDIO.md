@@ -32,7 +32,7 @@ La migración agrega el contrato estructurado (`template_key`, `product_ids`, `p
 
 ## Publicación pública
 
-El carrusel combina las cuatro promociones maestras migradas con nuevas promociones publicadas. Las plantillas y sus estilos siguen siendo código autorizado; Gemini solo modifica contenido, imagen, productos y configuración comercial validada.
+El carrusel conserva las cuatro promociones maestras originales y antepone las nuevas promociones publicadas. Las filas migradas de MySQL son respaldo y no reemplazan las piezas originales. Las plantillas y sus estilos siguen siendo código autorizado; Gemini solo modifica contenido, imagen, productos y configuración comercial validada.
 
 En un frontend publicado con backend separado, configurar `VITE_ADMIN_API_URL` y `VITE_PUBLIC_API_ENABLED=true`. Si Gemini no está configurado, el estudio conserva el borrador y permite usar la alternativa manual.
 
