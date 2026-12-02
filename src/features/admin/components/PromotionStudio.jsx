@@ -11,6 +11,20 @@ const templates = [
 
 const money = value => new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(Number(value || 0));
 
+function buildLocalDraft({ text, selected, templateKey, imageUrl }) {
+  const productName = selected?.name || 'productos seleccionados';
+  return {
+    templateKey,
+    headline: `${productName} a precio especial`,
+    description: String(text || '').trim() || 'Una selección especial del catálogo Drop Zone, preparada para vos.',
+    secondaryText: productName,
+    priceLabel: 'Precio especial',
+    buttonText: 'Ver promoción',
+    imageUrl: imageUrl || selected?.image,
+    imageAlt: `Promoción de ${productName}`,
+  };
+}
+
 export default function PromotionStudio({ products = [], onClose, onSaved, onManual }) {
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [priceCRC, setPriceCRC] = useState('');
@@ -53,7 +67,9 @@ export default function PromotionStudio({ products = [], onClose, onSaved, onMan
       setTemplateKey(config.templateKey || templateKey);
       setMessages(currentMessages => [...currentMessages, { role: 'assistant', text: result.answer || 'Preparé una propuesta. Revisá la vista previa antes de guardar.' }]);
     } catch (error) {
-      setMessages(currentMessages => [...currentMessages, { role: 'assistant', error: true, text: `No pude consultar Gemini: ${error.message} Podés ajustar el contenido y guardar manualmente cuando la clave esté disponible.` }]);
+      const fallback = buildLocalDraft({ text, selected, templateKey, imageUrl });
+      setDraft(fallback);
+      setMessages(currentMessages => [...currentMessages, { role: 'assistant', error: true, text: `Gemini no está disponible ahora (${error.message}). Preparé un borrador local para que puedas revisarlo, guardarlo y publicarlo cuando lo autorices.` }]);
     } finally { setBusy(false); }
   };
 
