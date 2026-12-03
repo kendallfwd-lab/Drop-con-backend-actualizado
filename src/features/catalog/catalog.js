@@ -80,12 +80,15 @@ export class ProductService {
       if (!response.ok) throw new Error('No se pudieron cargar las promociones.');
       return response.json();
     }).catch(() => ({ items: [] }));
-    const [products, settings, siteSections, promotions] = await Promise.all([
+    const [products, dbProducts, settings, siteSections, promotions] = await Promise.all([
       this.getJson('/products', signal),
+      publicApiBase ? fetch(`${publicApiBase}/api/catalog/products`, { signal }).then(response => response.ok ? response.json() : []).catch(() => []) : Promise.resolve([]),
       this.getJson('/settings', signal),
       this.getJson('/siteSections', signal),
       promotionsRequest,
     ]);
-    return { catalog: new ProductCatalog(products), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
+    const merged = new Map(products.map(product => [product.id, product]));
+    for (const product of dbProducts) merged.set(product.id, { ...merged.get(product.id), ...product, detailImage: product.detailImage || product.image, imageAlt: product.imageAlt || product.name });
+    return { catalog: new ProductCatalog([...merged.values()]), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
   }
 }

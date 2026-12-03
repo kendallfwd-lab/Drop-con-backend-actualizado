@@ -12,6 +12,7 @@ import storefrontRouter from './routes/storefront.js';
 import automationRouter from './routes/automation.js';
 import assistantRouter from './routes/assistant.js';
 import promotionsRouter from './routes/promotions.js';
+import catalogRouter from './routes/catalog.js';
 
 if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32)throw new Error('JWT_SECRET debe contener al menos 32 caracteres. Copiá backend/.env.example a backend/.env y configurala.');
 const app=express();
@@ -32,6 +33,7 @@ app.use('/api/auth',authRouter);app.use('/api/admin/assistant',assistantRouter);
 app.use('/api/privacy',privacyRouter);
 app.use('/api/store',storefrontRouter);
 app.use('/api/promotions',promotionsRouter);
+app.use('/api/catalog',catalogRouter);
 app.use('/api/automation',automationRouter);
 app.use((req,res)=>res.status(404).json({message:'No se encontró este recurso.'}));
 app.use((error,_req,res,_next)=>{if(res.headersSent)return;const status=Number(error.status||error.statusCode)||(error.code==='ER_DUP_ENTRY'?409:500);if(status>=500)console.error(error);res.status(status).json({message:status===409?'Ya existe un registro con esos datos.':status>=500?'Ocurrió un error en el servidor.':error.message})});
