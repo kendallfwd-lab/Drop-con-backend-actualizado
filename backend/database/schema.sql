@@ -200,6 +200,7 @@ CREATE TABLE IF NOT EXISTS promotions (
   button_text VARCHAR(70) NULL,
   image_url VARCHAR(500) NULL,
   image_alt VARCHAR(220) NULL,
+  image_gallery JSON NULL,
   product_ids JSON NULL,
   price_crc DECIMAL(12,2) NULL,
   promotion_type VARCHAR(40) NOT NULL DEFAULT 'discount',
