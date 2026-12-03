@@ -80,9 +80,14 @@ export class ProductService {
       if (!response.ok) throw new Error('No se pudieron cargar las promociones.');
       return response.json();
     }).catch(() => ({ items: [] }));
+    const catalogRequest = import.meta.env.MODE === 'test'
+      ? Promise.resolve([])
+      : fetch(`${publicApiBase ? `${publicApiBase}/api` : '/api'}/catalog/products`, { signal })
+        .then(response => response.ok ? response.json() : [])
+        .catch(() => []);
     const [products, dbProducts, settings, siteSections, promotions] = await Promise.all([
       this.getJson('/products', signal),
-      publicApiBase ? fetch(`${publicApiBase}/api/catalog/products`, { signal }).then(response => response.ok ? response.json() : []).catch(() => []) : Promise.resolve([]),
+      catalogRequest,
       this.getJson('/settings', signal),
       this.getJson('/siteSections', signal),
       promotionsRequest,
