@@ -39,6 +39,7 @@ export default function PromotionStudio({ promotion = null, products = [], onClo
   const [savedId, setSavedId] = useState(() => promotion?.id || null);
   const [viewport, setViewport] = useState('desktop');
   const [localPreview, setLocalPreview] = useState('');
+  const [imageGallery, setImageGallery] = useState(() => promotion?.imageGallery || (promotion?.imageUrl ? [promotion.imageUrl] : []));
 
   const selectedProducts = useMemo(() => selectedProductIds.map(id => products.find(product => String(product.id) === String(id))).filter(Boolean), [products, selectedProductIds]);
   const selected = selectedProducts[0];
@@ -48,6 +49,7 @@ export default function PromotionStudio({ promotion = null, products = [], onClo
   const toggleProduct = product => {
     setSelectedProductIds(currentIds => currentIds.includes(String(product.id)) ? currentIds.filter(id => id !== String(product.id)) : [...currentIds, String(product.id)]);
     if (!imageUrl && product.image) setImageUrl(product.image);
+    if (product.image) setImageGallery(current => [...new Set([...current, product.image, ...(product.gallery || []).map(item => item.image)])].slice(0, 12));
   };
 
   const sendMessage = async event => {
