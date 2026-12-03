@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Check, ImagePlus, Loader2, Monitor, Send, Smartphone, Tablet, X, Save, Upload, Sparkles } from 'lucide-react';
 import { adminRequest } from '../api/adminApi.js';
 import { renderBoldMarkdown } from './BoldMarkdownText.jsx';
+import '../styles/promotion-products.css';
 
 const templates = [
   { id: 'CASES_PREMIUM', label: 'Cases Premium', accent: 'slate' },
