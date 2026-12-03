@@ -60,7 +60,7 @@ export async function runAgent({ agentId, message, role, userId }) {
   const safeInput=redactPersonalData(input);
   const context=await buildContext(agentId,safeInput);
   delete context.isDemo;
-  const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+  const model=process.env.GEMINI_MODEL||'gemini-flash-lite-latest';
   let answer='';
   try{
   const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
