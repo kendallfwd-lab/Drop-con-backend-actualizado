@@ -25,7 +25,15 @@ export default function ProductStudio({ onClose, onSaved, onManual }) {
     setMessages(current => [...current, { role: 'user', text }]);
     setMessage(''); setBusy(true);
     try {
-      const { image, images, ...draft } = form;
+      const draft = {
+        name: form.name,
+        category: form.category,
+        priceCRC: form.priceCRC,
+        quantity: form.quantity,
+        sku: form.sku,
+        description: form.description,
+      };
+      const images = Array.isArray(form.images) ? form.images : [];
       const result = await adminRequest('/products/ai/draft', { method: 'POST', body: JSON.stringify({ message: text, draft, imageCount: images.length || (image ? 1 : 0) }) });
       if (result.changes && Object.keys(result.changes).length) setForm(current => ({ ...current, ...result.changes }));
       const details = result.updatedFields?.length ? ` Actualice: ${result.updatedFields.join(', ')}.` : '';

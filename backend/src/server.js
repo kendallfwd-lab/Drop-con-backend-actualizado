@@ -20,7 +20,9 @@ app.disable('x-powered-by');
 app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));
 const allowedOrigins=String(process.env.FRONTEND_ORIGIN||'http://127.0.0.1:5173,http://localhost:5173').split(',').map(x=>x.trim()).filter(Boolean);
 app.use(cors({origin(origin,cb){if(!origin||allowedOrigins.includes(origin))return cb(null,true);return cb(Object.assign(new Error('Origen no autorizado.'),{status:403}))},credentials:true}));
-app.use(express.json({limit:'1mb'}));app.use(cookieParser());
+// Product galleries are uploaded separately, but allow a bounded multipart-style
+// JSON payload so an older client cannot fail with "request entity too large".
+app.use(express.json({limit:'12mb'}));app.use(cookieParser());
 app.use((req,res,next)=>{if(['POST','PUT','PATCH','DELETE'].includes(req.method)&&req.headers.origin&&!allowedOrigins.includes(req.headers.origin))return res.status(403).json({message:'Origen no autorizado.'});next()});
 app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,service:'drop-zone-admin-api'})}catch{res.status(503).json({ok:false})}});
 app.use('/api/auth/login',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:true,legacyHeaders:false,message:{message:'Demasiados intentos. Esperá unos minutos e intentá de nuevo.'}}));
