@@ -25,7 +25,8 @@ export default function ProductStudio({ onClose, onSaved, onManual }) {
     setMessages(current => [...current, { role: 'user', text }]);
     setMessage(''); setBusy(true);
     try {
-      const result = await adminRequest('/products/ai/draft', { method: 'POST', body: JSON.stringify({ message: text, draft: form, imageCount: form.images.length || (form.image ? 1 : 0) }) });
+      const { image, images, ...draft } = form;
+      const result = await adminRequest('/products/ai/draft', { method: 'POST', body: JSON.stringify({ message: text, draft, imageCount: images.length || (image ? 1 : 0) }) });
       if (result.changes && Object.keys(result.changes).length) setForm(current => ({ ...current, ...result.changes }));
       const details = result.updatedFields?.length ? ` Actualice: ${result.updatedFields.join(', ')}.` : '';
       setMessages(current => [...current, { role: 'assistant', text: `${result.message || 'Revise el borrador.'}${details} ${result.nextQuestion || ''}`.trim() }]);
