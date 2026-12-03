@@ -1,4 +1,5 @@
 export const AGENTS = [
+  { id:'product-studio', name:'Estudio de productos', purpose:'Completar de forma guiada un borrador de producto del catalogo.', roles:['admin','colaborador'], input:'Datos del producto que se esta creando', output:'Cambios estructurados y siguiente pregunta' },
   { id:'store-rag', name:'Asistente del negocio', purpose:'Responder preguntas con datos del catálogo y guías internas.', roles:['admin','colaborador','auditor'], input:'Pregunta de operación', output:'Respuesta con contexto autorizado' },
   { id:'sales-analyst', name:'Analista de ventas', purpose:'Interpretar ventas, pedidos y tendencias.', roles:['admin','colaborador','auditor'], input:'Pregunta sobre métricas', output:'Lectura de indicadores y acciones sugeridas' },
   { id:'inventory-advisor', name:'Asesor de inventario', purpose:'Priorizar reposiciones y detectar riesgos de stock.', roles:['admin','colaborador'], input:'Pregunta sobre existencias', output:'Lista priorizada basada en existencias contadas' },

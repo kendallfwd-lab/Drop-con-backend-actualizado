@@ -41,7 +41,8 @@ test('allows only forward order-state transitions',()=>{
   assert.equal(canTransitionOrder('Cancelado','Pagado'),false);
 });
 test('defines role-scoped business agents',()=>{
-  assert.equal(AGENTS.length,9);
-  assert.equal(new Set(AGENTS.map(agent=>agent.id)).size,9);
+  assert.equal(AGENTS.length,10);
+  assert.equal(new Set(AGENTS.map(agent=>agent.id)).size,10);
+  assert.equal(AGENTS.some(agent=>agent.id==='product-studio'&&agent.roles.includes('admin')),true);
   assert.equal(AGENTS.every(agent=>agent.name&&agent.purpose&&agent.input&&agent.output&&agent.roles.length),true);
 });
