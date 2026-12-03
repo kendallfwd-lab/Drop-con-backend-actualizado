@@ -17,6 +17,7 @@
     "migrate:billing-details": "node scripts/migrate-billing-details.js",
     "migrate:billing-delivery": "node scripts/migrate-billing-delivery.js",
     "migrate:promotions": "node scripts/migrate-promotions-studio.js",
+    "migrate:product-images": "node scripts/migrate-product-images.js",
     "seed:promotions": "node scripts/seed-promotions.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node --test"

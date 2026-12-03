@@ -1,0 +1,2 @@
+.dz-product-file-label{grid-column:span 2;display:flex;gap:7px;align-items:flex-start}.dz-product-file-label input{display:none}.dz-product-file-label span{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px dashed #7167ed;border-radius:8px;color:#5147d8;background:#f4f2ff;cursor:pointer;font-size:11px}
+@media(max-width:560px){.dz-product-file-label{grid-column:auto}}
