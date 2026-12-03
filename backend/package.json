@@ -11,6 +11,7 @@
     "seed:demo": "node scripts/seed.js --demo",
     "seed:billing-demo": "node scripts/seed-billing-demo.js",
     "migrate:operational": "node scripts/migrate-operational-data.js",
+    "migrate:customer-data": "node scripts/migrate-customer-data.js",
     "migrate:billing": "node scripts/migrate-billing.js && node scripts/migrate-billing-delivery.js && node scripts/migrate-billing-details.js",
     "migrate:billing-details": "node scripts/migrate-billing-details.js",
     "migrate:billing-delivery": "node scripts/migrate-billing-delivery.js",
