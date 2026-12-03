@@ -22,6 +22,7 @@ function dynamicDefinition(item) {
     label: item.priceLabel || 'Precio especial',
     buttonText: item.buttonText || 'Ver promoción',
     imageUrl: item.imageUrl || '',
+    imageGallery: Array.isArray(item.imageGallery) && item.imageGallery.length ? item.imageGallery.filter(Boolean).slice(0, 8) : [item.imageUrl].filter(Boolean),
     imageAlt: item.imageAlt || item.headline || item.name,
     actionType: item.actionType || 'open-product',
   };
@@ -183,7 +184,7 @@ export default function PromotionsCarousel({ catalog, settings, promotions, hidd
                 {startingPrice && isActive && <span className="promotion-slide__price"><small>{promotion.label}</small> {formatCRC(startingPrice)}</span>}
                 <button className="button promotion-slide__cta" type="button" onClick={openConfigurator} tabIndex={isActive ? 0 : -1}>{promotion.buttonText || (promotion.id === 'case-pair' ? 'Elegir combo' : 'Personalizar promoción')} <ArrowRight size={17} aria-hidden="true" /></button>
               </div>
-              <div className="promotion-slide__media"><div className="promotion-slide__halo" aria-hidden="true" />{promotion.imageUrl ? <img className="promotion-slide__image" src={promotion.imageUrl} alt={promotion.imageAlt} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /> : <ProductImage product={product} className="promotion-slide__image" eager={index === 0} />}{promotion.id === 'airpods' && caseProduct?.colors?.[0] && <img className="promotion-slide__case" src={caseProduct.colors[0].image} alt="Estuche compatible para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}{promotion.id === 'case-pair' && caseProduct?.image && <img className="promotion-slide__case promotion-slide__case--pair" src={caseProduct.image} alt="Segundo estuche para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}</div>
+              <div className={`promotion-slide__media promotion-slide__media--gallery-${Math.min(promotion.imageGallery?.length || 1, 4)}`}><div className="promotion-slide__halo" aria-hidden="true" />{(promotion.imageGallery?.length ? promotion.imageGallery : [promotion.imageUrl]).filter(Boolean).slice(0, 4).map((image, imageIndex) => <img className="promotion-slide__image" key={`${image}-${imageIndex}`} src={image} alt={`${promotion.imageAlt} ${imageIndex + 1}`} loading={index === 0 && imageIndex === 0 ? 'eager' : 'lazy'} decoding="async" />)}{!promotion.imageGallery?.length && !promotion.imageUrl && <ProductImage product={product} className="promotion-slide__image" eager={index === 0} />}{promotion.id === 'airpods' && caseProduct?.colors?.[0] && <img className="promotion-slide__case" src={caseProduct.colors[0].image} alt="Estuche compatible para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}{promotion.id === 'case-pair' && caseProduct?.image && <img className="promotion-slide__case promotion-slide__case--pair" src={caseProduct.image} alt="Segundo estuche para AirPods" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />}</div>
             </article>;
           })}
         </div>

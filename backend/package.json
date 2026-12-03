@@ -17,6 +17,7 @@
     "migrate:billing-details": "node scripts/migrate-billing-details.js",
     "migrate:billing-delivery": "node scripts/migrate-billing-delivery.js",
     "migrate:promotions": "node scripts/migrate-promotions-studio.js",
+    "migrate:promotion-galleries": "node scripts/backfill-promotion-galleries.js",
     "migrate:product-images": "node scripts/migrate-product-images.js",
     "migrate:product-gallery": "node scripts/migrate-product-gallery.js",
     "seed:promotions": "node scripts/seed-promotions.js",
