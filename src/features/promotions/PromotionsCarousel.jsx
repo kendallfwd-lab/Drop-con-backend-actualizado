@@ -27,7 +27,7 @@ function dynamicDefinition(item) {
   };
 }
 
-export default function PromotionsCarousel({ catalog, settings, promotions = [], hiddenPromotionKeys = [], onSelect, reducedMotion }) {
+export default function PromotionsCarousel({ catalog, settings, promotions, hiddenPromotionKeys = [], onSelect, reducedMotion }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isConfiguratorOpen, setIsConfiguratorOpen] = useState(false);
@@ -44,11 +44,14 @@ export default function PromotionsCarousel({ catalog, settings, promotions = [],
   const suppressClick = useRef(false);
   const resumeTimeout = useRef(null);
 
-  const dynamicPromotions = promotions.filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
+  const hasAuthoritativePromotions = Array.isArray(promotions);
+  const dynamicPromotions = (promotions || []).filter((item) => item.status === 'published' || !item.status).map(dynamicDefinition);
   // Solo las promociones publicadas llegan aquí; los registros administrados
   // reemplazan su promoción estática aunque estén en borrador o en papelera.
   const hiddenKeys = new Set(hiddenPromotionKeys);
-  const definitions = [...dynamicPromotions, ...promotionDefinitions.filter((definition) => !hiddenKeys.has(definition.id))];
+  // La API administrativa es la única fuente de promociones en producción.
+  // Las definiciones locales solo se conservan para vistas aisladas sin datos cargados.
+  const definitions = hasAuthoritativePromotions ? dynamicPromotions : [...dynamicPromotions, ...promotionDefinitions.filter((definition) => !hiddenKeys.has(definition.id))];
   const resolvedPromotions = definitions.map((definition) => ({
     ...definition,
     products: definition.productIds.map((id) => catalog.find(id)).filter(Boolean),
