@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 const isWindows = process.platform === 'win32';
 const npm = 'npm';
 const services = [
-  { name: 'frontend', args: ['run', 'dev:frontend'] },
-  { name: 'admin-api', args: ['run', 'api:admin'] },
-  { name: 'catalog-api', args: ['run', 'api:catalog'] },
+  { name: 'frontend', args: ['--prefix', 'frontend', 'run', 'dev:frontend'] },
+  { name: 'admin-api', args: ['--prefix', 'backend', 'run', 'dev'] },
+  { name: 'catalog-api', args: ['--prefix', 'frontend', 'run', 'api:catalog'] },
 ];
 const children = new Set();
 let stopping = false;
