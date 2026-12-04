@@ -3,7 +3,7 @@ import mysql from 'mysql2/promise';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 const db=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,timezone:'Z'});
-const catalog=JSON.parse(await readFile(new URL('../../db.json',import.meta.url),'utf8'));
+const catalog=JSON.parse(await readFile(new URL('../../frontend/db.json',import.meta.url),'utf8'));
 const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 try{
   await db.beginTransaction();
