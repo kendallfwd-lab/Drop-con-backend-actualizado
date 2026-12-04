@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS products (
   image VARCHAR(600) NULL,
   gallery MEDIUMTEXT NULL,
   variants MEDIUMTEXT NULL,
+  features MEDIUMTEXT NULL,
   description TEXT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
   featured TINYINT(1) NOT NULL DEFAULT 0,

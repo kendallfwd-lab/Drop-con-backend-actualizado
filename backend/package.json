@@ -21,6 +21,7 @@
     "migrate:product-images": "node scripts/migrate-product-images.js",
     "migrate:product-gallery": "node scripts/migrate-product-gallery.js",
     "migrate:product-variants": "node scripts/migrate-product-variants.js",
+    "migrate:product-features": "node scripts/migrate-product-features.js",
     "seed:promotions": "node scripts/seed-promotions.js",
     "create-admin": "node scripts/create-admin.js",
     "test": "node --test"

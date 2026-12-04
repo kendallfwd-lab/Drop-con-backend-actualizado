@@ -10,14 +10,14 @@ const colorNameFromFile = (fileName, index) => {
   const clean = String(fileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
   return clean ? clean.replace(/\b\w/g, char => char.toUpperCase()) : `Color ${index + 1}`;
 };
-const initialDraft = { name: '', category: 'Audio', priceCRC: '', quantity: '', sku: '', image: '', images: [], variants: [], description: '' };
+const initialDraft = { name: '', category: 'Audio', priceCRC: '', quantity: '', sku: '', image: '', images: [], variants: [], features: [], description: '' };
 
 export default function ProductStudio({ product = null, onClose, onSaved, onManual }) {
   const [form, setForm] = useState(() => {
     if (!product) return initialDraft;
     const images = Array.isArray(product.gallery) ? product.gallery.map(item => item?.image || item).filter(Boolean) : product.image ? [product.image] : [];
     const variants = Array.isArray(product.variants) && product.variants.length ? product.variants.map((variant, index) => ({ name: variant.name || `Color ${index + 1}`, image: variant.image || images[index], hex: variant.hex || COLOR_SWATCHES[index % COLOR_SWATCHES.length] })) : images.map((image, index) => ({ name: `Color ${index + 1}`, image, hex: COLOR_SWATCHES[index % COLOR_SWATCHES.length] }));
-    return { ...initialDraft, ...product, images, variants };
+    return { ...initialDraft, ...product, images, variants, features: Array.isArray(product.features) ? product.features : [] };
   });
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([{ role: 'assistant', text: 'Hola, soy la IA de Drop Zone. Vamos a crear un producto. Cual es el nombre del producto que queres agregar?' }]);
@@ -85,6 +85,7 @@ export default function ProductStudio({ product = null, onClose, onSaved, onManu
       const images = Array.isArray(form.images) ? form.images : [];
       const result = await adminRequest('/products/ai/draft', { method: 'POST', body: JSON.stringify({ message: text, draft, imageCount: images.length || (form.image ? 1 : 0) }) });
       if (result.changes && Object.keys(result.changes).length) setForm(current => ({ ...current, ...result.changes }));
+      if (/caracter|informaci|descrip|detalle|producto/i.test(text)) { const featureResult = await adminRequest('/products/ai/features', { method: 'POST', body: JSON.stringify({ draft: { ...draft, ...(result.changes || {}) } }) }); if (featureResult.features?.length) setForm(current => ({ ...current, features: featureResult.features })); }
       const details = result.updatedFields?.length ? ` Actualice: ${result.updatedFields.join(', ')}.` : '';
       setMessages(current => [...current, { role: 'assistant', text: `${result.message || 'Revise el borrador.'}${details} ${result.nextQuestion || ''}`.trim() }]);
     } catch (error) { setMessages(current => [...current, { role: 'assistant', error: true, text: error.message || 'No fue posible preparar el borrador con IA.' }]); }
@@ -95,7 +96,7 @@ export default function ProductStudio({ product = null, onClose, onSaved, onManu
     if (!form.name.trim() || !form.sku.trim() || !images.length || Number(form.priceCRC) < 0 || !Number.isInteger(Number(form.quantity))) { setMessages(current => [...current, { role: 'assistant', error: true, text: 'Faltan nombre, fotos, precio, SKU y existencias.' }]); return; }
     setBusy(true);
     const variants = (form.variants || []).map((variant, index) => ({ name: String(variant.name || `Color ${index + 1}`).trim(), image: variant.image || images[index], hex: variant.hex || COLOR_SWATCHES[index % COLOR_SWATCHES.length] })).filter(variant => variant.image).slice(0, 8);
-    try { const saved = product?.id ? await adminRequest(`/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ name: form.name.trim(), category: form.category.trim(), priceCRC: Number(form.priceCRC), image: images[0], gallery: images, description: form.description.trim() }) }) : await adminRequest('/products/gallery', { method: 'POST', body: JSON.stringify({ ...form, image: images[0], images, priceCRC: Number(form.priceCRC), quantity: Number(form.quantity) }) }); const savedId = product?.id || saved.id; if (savedId) await adminRequest(`/products/${savedId}/variants`, { method: 'PATCH', body: JSON.stringify({ variants }) }); onSaved?.(product ? 'Producto actualizado con su galeria, colores y descripcion.' : 'Producto guardado con su galeria y colores en el catalogo publico.'); }
+    try { const saved = product?.id ? await adminRequest(`/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ name: form.name.trim(), category: form.category.trim(), priceCRC: Number(form.priceCRC), image: images[0], gallery: images, description: form.description.trim() }) }) : await adminRequest('/products/gallery', { method: 'POST', body: JSON.stringify({ ...form, image: images[0], images, priceCRC: Number(form.priceCRC), quantity: Number(form.quantity) }) }); const savedId = product?.id || saved.id; if (savedId) { await adminRequest(`/products/${savedId}/variants`, { method: 'PATCH', body: JSON.stringify({ variants }) }); await adminRequest(`/products/${savedId}/features`, { method: 'PATCH', body: JSON.stringify({ features: form.features }) }); } onSaved?.(product ? 'Producto actualizado con su galeria, colores, descripcion y caracteristicas.' : 'Producto guardado con informacion completa en el catalogo publico.'); }
     catch (error) { setMessages(current => [...current, { role: 'assistant', error: true, text: error.message }]); }
     finally { setBusy(false); }
   };
