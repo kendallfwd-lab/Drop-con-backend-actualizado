@@ -10,6 +10,7 @@
     "seed:catalog": "node scripts/seed.js",
     "seed:demo": "node scripts/seed.js --demo",
     "seed:billing-demo": "node scripts/seed-billing-demo.js",
+    "seed:billing-complete": "node scripts/seed-billing-complete.js",
     "migrate:operational": "node scripts/migrate-operational-data.js",
     "migrate:customer-data": "node scripts/migrate-customer-data.js",
     "seed:dashboard-activity": "node scripts/seed-dashboard-activity.js",
