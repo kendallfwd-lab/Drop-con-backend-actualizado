@@ -6,7 +6,7 @@ const router = Router();
 router.get('/products', async (_req, res, next) => {
   try {
     const [items] = await pool.execute(`
-      SELECT p.id, p.name, p.category, p.price_crc AS priceCRC, p.image, p.gallery,
+      SELECT p.id, p.name, p.category, p.price_crc AS priceCRC, p.image, p.gallery, p.variants,
         p.description AS shortDescription, p.featured, p.display_order AS displayOrder,
         i.sku, i.quantity AS stock
       FROM products p
@@ -14,7 +14,7 @@ router.get('/products', async (_req, res, next) => {
       WHERE p.active=1
       ORDER BY p.featured DESC, p.display_order, p.name
     `);
-    res.json(items.map(item => { let images = []; try { images = item.gallery ? JSON.parse(item.gallery) : []; } catch {} return { ...item, gallery: images.map((image, index) => ({ name: `Vista ${index + 1}`, image })), priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) }; }));
+    res.json(items.map(item => { let images = []; let variants = []; try { images = item.gallery ? JSON.parse(item.gallery) : []; } catch {} try { variants = item.variants ? JSON.parse(item.variants) : []; } catch {} const gallery = images.map((image, index) => ({ name: `Vista ${index + 1}`, image: image?.image || image })); const colors = variants.length ? variants.map((variant, index) => ({ name: variant.name || `Color ${index + 1}`, image: variant.image, hex: variant.hex || ['#f4f4f5','#7c3aed','#dc2626','#2563eb','#ec4899','#18181b','#64748b','#38bdf8'][index % 8] })) : gallery.map((item, index) => ({ name: `Color ${index + 1}`, image: item.image, hex: ['#f4f4f5','#7c3aed','#dc2626','#2563eb','#ec4899','#18181b','#64748b','#38bdf8'][index % 8] })); return { ...item, gallery, colors: colors.length > 1 ? colors : [], colorConfigurable: colors.length > 1, variants, priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) }; }));
   } catch (error) { next(error); }
 });
 
