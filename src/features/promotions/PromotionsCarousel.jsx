@@ -81,6 +81,9 @@ export default function PromotionsCarousel({ catalog, settings, promotions, hidd
 
   const activePromotion = resolvedPromotions[activeIndex] || resolvedPromotions[0];
   const featuredProduct = activePromotion?.products?.[0];
+  const activeProductIds = activePromotion?.productIds || [];
+  const activeHasAirpodsCase = activeProductIds.includes('estuches-airpods');
+  const activeHasIphoneCase = activeProductIds.includes('estuches-iphone');
   const caseProduct = catalog.find('estuches-airpods');
   const iphoneCaseProduct = catalog.find('estuches-iphone');
   const selectedModel = catalog.find(selectedModelId) || featuredProduct;
@@ -91,7 +94,7 @@ export default function PromotionsCarousel({ catalog, settings, promotions, hidd
   const startingPrice = activePromotion?.fixedPriceCRC || (prices.length ? Math.min(...prices) : null);
   const openConfigurator = () => {
     pauseForInteraction(true);
-    if (activePromotion.id === 'case-pair') {
+    if (activePromotion.id === 'case-pair' || (activeHasAirpodsCase && activeHasIphoneCase)) {
       setIsCasePairConfigurator(true);
       setSelectedIphoneCaseModel(iphoneCaseProduct?.models?.[0] || '');
       setSelectedIphoneCaseColor(iphoneCaseProduct?.colors?.[0]?.name || '');
@@ -100,12 +103,12 @@ export default function PromotionsCarousel({ catalog, settings, promotions, hidd
       setIsConfiguratorOpen(true);
       return;
     }
-    if (activePromotion.id !== 'airpods') {
+    if (activePromotion.id !== 'airpods' && !activeHasAirpodsCase) {
       onSelect(featuredProduct.id);
       return;
     }
     setIsCasePairConfigurator(false);
-    setSelectedModelId(featuredProduct.id);
+    setSelectedModelId(activePromotion.id === 'airpods' ? featuredProduct.id : activeProductIds.find((id) => !['estuches-airpods', 'estuches-iphone'].includes(id)) || featuredProduct.id);
     setSelectedCaseColor(caseProduct?.colors?.[0]?.name || '');
     setIsConfiguratorOpen(true);
   };
