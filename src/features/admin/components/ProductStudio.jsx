@@ -6,10 +6,7 @@ import '../styles/product-upload.css';
 
 const money = value => new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(Number(value || 0));
 const COLOR_SWATCHES = ['#f4f4f5', '#7c3aed', '#dc2626', '#2563eb', '#ec4899', '#18181b', '#64748b', '#38bdf8'];
-const colorNameFromFile = (fileName, index) => {
-  const clean = String(fileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
-  return clean ? clean.replace(/\b\w/g, char => char.toUpperCase()) : `Color ${index + 1}`;
-};
+const colorNameFromFile = (_fileName, index) => `Color ${index + 1}`;
 const initialDraft = { name: '', category: 'Audio', priceCRC: '', quantity: '', sku: '', image: '', images: [], variants: [], features: [], description: '' };
 
 export default function ProductStudio({ product = null, onClose, onSaved, onManual }) {
