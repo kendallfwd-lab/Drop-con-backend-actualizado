@@ -56,6 +56,13 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
   const chooseColor = (color) => {
     if (!color) return;
     setSelectedColor(color.name);
+    const galleryMatch = product.gallery.find((item) => item.image === color.image);
+    if (galleryMatch) setSelectedGalleryImage(galleryMatch.name);
+  };
+  const chooseGalleryImage = (item) => {
+    setSelectedGalleryImage(item.name);
+    const colorMatch = product.colors.find((color) => color.image === item.image);
+    if (colorMatch) setSelectedColor(colorMatch.name);
   };
   const handleQuantityChange = (nextQuantity) => {
     setQuantity(nextQuantity);
@@ -120,7 +127,7 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
           </div>}
           {product.gallery.length > 0 && <div className="product-configurator" role="group" aria-labelledby="gallery-configurator-title">
             <div className="product-configurator__heading"><div><span>GALERÍA DEL PRODUCTO</span><strong id="gallery-configurator-title">Elegí la vista que querés ver</strong></div><span>{product.gallery.length} fotos</span></div>
-            <div className="image-gallery-options">{product.gallery.map((item) => <button key={item.name} type="button" className={selectedGalleryImage === item.name ? 'image-gallery-option image-gallery-option--active' : 'image-gallery-option'} onClick={() => setSelectedGalleryImage(item.name)} aria-pressed={selectedGalleryImage === item.name}><img src={item.image} alt="" aria-hidden="true" /><span>{item.name}</span></button>)}</div>
+            <div className="image-gallery-options">{product.gallery.map((item) => <button key={item.name} type="button" className={selectedGalleryImage === item.name ? 'image-gallery-option image-gallery-option--active' : 'image-gallery-option'} onClick={() => chooseGalleryImage(item)} aria-pressed={selectedGalleryImage === item.name}><img src={item.image} alt="" aria-hidden="true" /><span>{item.name}</span></button>)}</div>
           </div>}
           <div className="purchase-row">
             <QuantityStepper value={quantity} onChange={handleQuantityChange} />
