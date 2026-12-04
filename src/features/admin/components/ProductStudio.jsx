@@ -7,6 +7,23 @@ import '../styles/product-upload.css';
 const money = value => new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(Number(value || 0));
 const COLOR_SWATCHES = ['#f4f4f5', '#7c3aed', '#dc2626', '#2563eb', '#ec4899', '#18181b', '#64748b', '#38bdf8'];
 const colorNameFromFile = (_fileName, index) => `Color ${index + 1}`;
+const readProductImage = file => new Promise(resolve => {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 1400 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/webp', 0.82));
+    };
+    image.onerror = () => resolve(String(reader.result));
+    image.src = String(reader.result);
+  };
+  reader.readAsDataURL(file);
+});
 const initialDraft = { name: '', category: 'Audio', priceCRC: '', quantity: '', sku: '', image: '', images: [], variants: [], features: [], description: '' };
 
 export default function ProductStudio({ product = null, onClose, onSaved, onManual }) {
@@ -55,7 +72,7 @@ export default function ProductStudio({ product = null, onClose, onSaved, onManu
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const chooseImages = event => {
     const files = [...(event.target.files || [])].filter(file => file.type.startsWith('image/') && file.size <= 2 * 1024 * 1024);
-    Promise.all(files.map(file => new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve({ image: String(reader.result), name: colorNameFromFile(file.name, 0) }); reader.readAsDataURL(file); }))).then(selected => setForm(current => {
+    Promise.all(files.map((file, index) => readProductImage(file).then(image => ({ image, name: colorNameFromFile(file.name, index) })))).then(selected => setForm(current => {
       const existing = Array.isArray(current.images) ? current.images : [];
       const next = selected.slice(0, Math.max(0, 8 - existing.length));
       const images = [...existing, ...next.map(item => item.image)].slice(0, 8);
