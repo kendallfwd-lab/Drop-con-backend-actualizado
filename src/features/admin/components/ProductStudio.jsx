@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react';
 import { adminRequest } from '../api/adminApi.js';
 import LightningMascot from './LightningMascot.jsx';
@@ -22,6 +22,22 @@ export default function ProductStudio({ product = null, onClose, onSaved, onManu
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([{ role: 'assistant', text: 'Hola, soy la IA de Drop Zone. Vamos a crear un producto. Cual es el nombre del producto que queres agregar?' }]);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const removeOnDoubleClick = event => {
+      const button = event.target.closest('.dz-product-image-item > button');
+      if (!button) return;
+      const item = button.closest('.dz-product-image-item');
+      const index = [...item.parentElement.children].indexOf(item);
+      setForm(current => {
+        const removed = current.images[index];
+        const images = current.images.filter((_, itemIndex) => itemIndex !== index);
+        const variants = (current.variants || []).filter((_, itemIndex) => itemIndex !== index);
+        return { ...current, images, variants, image: current.image === removed ? (images[0] || '') : current.image };
+      });
+    };
+    document.addEventListener('dblclick', removeOnDoubleClick);
+    return () => document.removeEventListener('dblclick', removeOnDoubleClick);
+  }, []);
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const chooseImages = event => {
     const files = [...(event.target.files || [])].filter(file => file.type.startsWith('image/') && file.size <= 2 * 1024 * 1024);
