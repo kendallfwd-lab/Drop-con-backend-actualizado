@@ -95,8 +95,16 @@ export default function ProductStudio({ product = null, onClose, onSaved, onManu
     const images = form.images.length ? form.images : (form.image ? [form.image] : []);
     if (!form.name.trim() || !form.sku.trim() || !images.length || Number(form.priceCRC) < 0 || !Number.isInteger(Number(form.quantity))) { setMessages(current => [...current, { role: 'assistant', error: true, text: 'Faltan nombre, fotos, precio, SKU y existencias.' }]); return; }
     setBusy(true);
+    let generatedFeatures = form.features || [];
+    if (!generatedFeatures.length) {
+      try {
+        const featureResult = await adminRequest('/products/ai/features', { method: 'POST', body: JSON.stringify({ draft: { name: form.name, category: form.category, description: form.description, priceCRC: form.priceCRC, sku: form.sku } }) });
+        generatedFeatures = featureResult.features || [];
+        if (generatedFeatures.length) setForm(current => ({ ...current, features: generatedFeatures }));
+      } catch { /* el producto puede guardarse aunque el proveedor de IA esté temporalmente inactivo */ }
+    }
     const variants = (form.variants || []).map((variant, index) => ({ name: String(variant.name || `Color ${index + 1}`).trim(), image: variant.image || images[index], hex: variant.hex || COLOR_SWATCHES[index % COLOR_SWATCHES.length] })).filter(variant => variant.image).slice(0, 8);
-    try { const saved = product?.id ? await adminRequest(`/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ name: form.name.trim(), category: form.category.trim(), priceCRC: Number(form.priceCRC), image: images[0], gallery: images, description: form.description.trim() }) }) : await adminRequest('/products/gallery', { method: 'POST', body: JSON.stringify({ ...form, image: images[0], images, priceCRC: Number(form.priceCRC), quantity: Number(form.quantity) }) }); const savedId = product?.id || saved.id; if (savedId) { await adminRequest(`/products/${savedId}/variants`, { method: 'PATCH', body: JSON.stringify({ variants }) }); await adminRequest(`/products/${savedId}/features`, { method: 'PATCH', body: JSON.stringify({ features: form.features }) }); } onSaved?.(product ? 'Producto actualizado con su galeria, colores, descripcion y caracteristicas.' : 'Producto guardado con informacion completa en el catalogo publico.'); }
+    try { const saved = product?.id ? await adminRequest(`/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ name: form.name.trim(), category: form.category.trim(), priceCRC: Number(form.priceCRC), image: images[0], gallery: images, description: form.description.trim() }) }) : await adminRequest('/products/gallery', { method: 'POST', body: JSON.stringify({ ...form, image: images[0], images, priceCRC: Number(form.priceCRC), quantity: Number(form.quantity) }) }); const savedId = product?.id || saved.id; if (savedId) { await adminRequest(`/products/${savedId}/variants`, { method: 'PATCH', body: JSON.stringify({ variants }) }); await adminRequest(`/products/${savedId}/features`, { method: 'PATCH', body: JSON.stringify({ features: generatedFeatures }) }); } onSaved?.(product ? 'Producto actualizado con su galeria, colores, descripcion y caracteristicas.' : 'Producto guardado con informacion completa en el catalogo publico.'); }
     catch (error) { setMessages(current => [...current, { role: 'assistant', error: true, text: error.message }]); }
     finally { setBusy(false); }
   };
