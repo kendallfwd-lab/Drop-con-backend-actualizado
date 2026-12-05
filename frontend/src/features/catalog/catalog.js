@@ -14,8 +14,19 @@ export class Product {
     this.referenceFeatures = Array.isArray(data.referenceFeatures) ? data.referenceFeatures : [];
     this.specSourceLinks = Array.isArray(data.specSourceLinks) ? data.specSourceLinks : [];
     this.models = Array.isArray(data.models) ? data.models : [];
-    this.colors = Array.isArray(data.colors) ? data.colors : [];
-    this.variants = Array.isArray(data.variants) ? data.variants : [];
+    const storedVariants = Array.isArray(data.variants) ? data.variants : [];
+    const usedVariantIds = new Set();
+    this.variants = storedVariants.map((variant, index) => {
+      const candidate = String(variant?.id || '').trim();
+      const baseId = candidate && !candidate.startsWith('data:') && candidate.length <= 160 ? candidate : `${this.id}-variant-${index + 1}`;
+      const id = !usedVariantIds.has(baseId) ? baseId : `${this.id}-variant-${index + 1}`;
+      usedVariantIds.add(id);
+      return { ...variant, id };
+    });
+    this.colors = (Array.isArray(data.colors) ? data.colors : []).map((color, index) => {
+      const matchingVariant = this.variants.find((variant) => variant.imageId && variant.imageId === color.imageId) || this.variants.find((variant) => variant.image && color.image && variant.image === color.image);
+      return { ...color, id: matchingVariant?.id || `${this.id}-variant-${index + 1}` };
+    });
     this.gallery = Array.isArray(data.gallery) ? data.gallery : [];
   }
 

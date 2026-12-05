@@ -38,13 +38,14 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
   const [selectedModel, setSelectedModel] = useState(product.models[0] || '');
   const [selectedVariantId, setSelectedVariantId] = useState(() => getDefaultVariantId(product));
   const [selectedGalleryImage, setSelectedGalleryImage] = useState(product.gallery[0]?.id || product.gallery[0]?.name || '');
+  const [selectedImageOverride, setSelectedImageOverride] = useState(() => product.colors[0]?.image || '');
   const [quantity, setQuantity] = useState(1);
   const selectedColorOption = product.colors.find((color) => color.id === selectedVariantId);
   const selectedVariantOption = product.variants.find((variant) => variant.id === selectedVariantId) || product.variants.find((variant) => variant.name === selectedVariantId);
   const selectedVariantImageIds = selectedColorOption?.imageIds || selectedVariantOption?.imageIds || (selectedColorOption?.imageId ? [selectedColorOption.imageId] : []);
   const visibleGallery = selectedVariantImageIds.length ? product.gallery.filter((item) => selectedVariantImageIds.includes(item.id)) : product.gallery;
   const selectedGalleryOption = visibleGallery.find((item) => item.id === selectedGalleryImage || item.name === selectedGalleryImage) || visibleGallery[0];
-  const activeImage = selectedVariantOption?.image || selectedColorOption?.image || selectedGalleryOption?.image || product.detailImage || product.image;
+  const activeImage = selectedImageOverride || selectedVariantOption?.image || selectedColorOption?.image || selectedGalleryOption?.image || product.detailImage || product.image;
   const activeUnitPrice = selectedVariantOption?.priceCRC ?? product.priceCRC;
   const activePrice = product.formatPrice(activeUnitPrice);
   const activeQuantitySubtotal = activeUnitPrice * quantity;
@@ -61,12 +62,14 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
     setSelectedModel(product.models[0] || '');
     setSelectedVariantId(getDefaultVariantId(product));
     setSelectedGalleryImage(product.gallery[0]?.id || product.gallery[0]?.name || '');
+    setSelectedImageOverride(product.colors[0]?.image || '');
     setQuantity(1);
   }, [product.id]);
 
   const chooseColor = (color) => {
     if (!color) return;
     setSelectedVariantId(color.id);
+    setSelectedImageOverride(color.image || '');
     const galleryMatch = product.gallery.find((item) => item.id === color.imageId || item.image === color.image);
     if (galleryMatch) setSelectedGalleryImage(galleryMatch.id || galleryMatch.name);
   };
@@ -127,7 +130,7 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
               {product.models.length > 0 && <label>{product.modelLabel || 'Modelo'}<ConfiguratorPicker label={product.modelLabel || 'Modelo'} value={selectedModel} options={product.models} onChange={setSelectedModel} /></label>}
               <label>Color<ConfiguratorPicker label="Color" value={selectedColor} options={product.colors.map((color) => color.name)} onChange={(colorName) => chooseColor(product.colors.find((color) => color.name === colorName))} /></label>
             </div>
-            <div className="case-colors" role="group" aria-label="Colores disponibles">{product.colors.map((color) => <button key={color.id} type="button" className={selectedVariantId === color.id ? 'case-color case-color--active' : 'case-color'} onClick={() => chooseColor(color)} aria-label={`Elegir color ${color.name}`} aria-pressed={selectedVariantId === color.id}><span style={{ backgroundColor: color.hex }} aria-hidden="true" /><small>{color.name}</small></button>)}</div>
+            <div className="case-colors" role="group" aria-label="Colores disponibles">{product.colors.map((color) => <button key={color.id} type="button" className={selectedVariantId === color.id ? 'case-color case-color--active' : 'case-color'} onPointerDown={(event) => { event.preventDefault(); chooseColor(color); }} onClick={() => chooseColor(color)} aria-label={`Elegir color ${color.name}`} aria-pressed={selectedVariantId === color.id}><span style={{ backgroundColor: color.hex }} aria-hidden="true" /><small>{color.name}</small></button>)}</div>
           </div>}
           {product.variants.length > 0 && <div className="product-configurator" role="group" aria-labelledby="variant-configurator-title">
             <div className="product-configurator__heading"><div><span>{product.configuratorEyebrow || 'ELEGÍ TU OPCIÓN'}</span><strong id="variant-configurator-title">{product.configuratorTitle || 'Seleccioná la opción que necesitás'}</strong></div><span>{product.variants.length} opciones</span></div>

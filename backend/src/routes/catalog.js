@@ -5,6 +5,7 @@ const router = Router();
 const parseJson = (value, fallback = []) => { try { return value ? JSON.parse(value) : fallback; } catch { return fallback; } };
 const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toUpperCase() : '#CBD5E1';
 const pendingColor = value => !value || /^color\s*\d+$/i.test(String(value).trim()) || /^(imagen|chatgpt|copia|captura)/i.test(String(value).trim());
+const usableId = value => { const id = String(value || '').trim(); return Boolean(id) && !id.startsWith('data:') && id.length <= 160; };
 
 router.get('/products', async (_req, res, next) => {
   try {
@@ -20,16 +21,24 @@ router.get('/products', async (_req, res, next) => {
     res.json(items.map(item => {
       const images = parseJson(item.gallery);
       const storedVariants = parseJson(item.variants);
+      const usedGalleryIds = new Set();
       const gallery = (Array.isArray(images) ? images : []).map((rawImage, index) => {
         const image = typeof rawImage === 'string' ? { id: `${item.id}-image-${index + 1}`, url: rawImage } : rawImage || {};
-        return { id: image.id || `${item.id}-image-${index + 1}`, name: image.name || `Vista ${index + 1}`, image: image.url || image.image || '', variantId: image.variantId || null };
+        const candidateId = usableId(image.id) ? String(image.id) : `${item.id}-image-${index + 1}`;
+        const id = !usedGalleryIds.has(candidateId) ? candidateId : `${item.id}-image-${index + 1}`;
+        usedGalleryIds.add(id);
+        return { id, name: image.name || `Vista ${index + 1}`, image: image.url || image.image || '', variantId: image.variantId || null };
       }).filter(image => image.image);
+      const usedVariantIds = new Set();
       const variants = (Array.isArray(storedVariants) ? storedVariants : []).map((rawVariant, index) => {
         const variant = rawVariant || {};
         const image = variant.image || variant.primaryImage?.url || variant.primaryImage || '';
         const imageId = variant.imageId || variant.primaryImageId || (image ? gallery.find(entry => entry.image === image)?.id : null) || `${item.id}-image-${index + 1}`;
         const name = pendingColor(variant.colorName || variant.name) ? 'Pendiente de revisión' : String(variant.colorName || variant.name).trim();
         const imageIds = Array.isArray(variant.imageIds) && variant.imageIds.length ? variant.imageIds : [imageId];
+        const candidateId = usableId(variant.id) ? String(variant.id) : `${item.id}-variant-${index + 1}`;
+        variant.id = !usedVariantIds.has(candidateId) ? candidateId : `${item.id}-variant-${index + 1}`;
+        usedVariantIds.add(variant.id);
         return { ...variant, id: variant.id || `${item.id}-variant-${index + 1}`, imageId, imageIds, image, name, colorName: name, colorHex: validHex(variant.colorHex || variant.hex), hex: validHex(variant.colorHex || variant.hex), requiresReview: Boolean(variant.requiresReview || name === 'Pendiente de revisión') };
       }).filter(variant => variant.image || variant.imageIds.length);
       const colors = variants.filter(variant => variant.image).map(variant => ({ id: variant.id, name: variant.colorName, image: variant.image, imageId: variant.imageId, imageIds: variant.imageIds, hex: variant.colorHex, requiresReview: variant.requiresReview }));
