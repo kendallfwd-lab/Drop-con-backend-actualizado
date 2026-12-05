@@ -42,7 +42,18 @@ router.get('/products', async (_req, res, next) => {
         return { ...variant, id: variant.id || `${item.id}-variant-${index + 1}`, imageId, imageIds, image, name, colorName: name, colorHex: validHex(variant.colorHex || variant.hex), hex: validHex(variant.colorHex || variant.hex), requiresReview: Boolean(variant.requiresReview || name === 'Pendiente de revisión') };
       }).filter(variant => variant.image || variant.imageIds.length);
       const colors = variants.filter(variant => variant.image).map(variant => ({ id: variant.id, name: variant.colorName, image: variant.image, imageId: variant.imageId, imageIds: variant.imageIds, hex: variant.colorHex, requiresReview: variant.requiresReview }));
-      return { ...item, gallery, colors, colorConfigurable: colors.length > 0, variants, features: parseJson(item.features), priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) };
+      const storedFeatures = parseJson(item.features);
+      const features = storedFeatures.length || !/dualsense|control.*ps5/i.test(`${item.id} ${item.name}`)
+        ? storedFeatures
+        : [
+          { label: 'RetroalimentaciÃ³n hÃ¡ptica para una respuesta mÃ¡s inmersiva', icon: 'sparkles', verified: true },
+          { label: 'Gatillos adaptativos con resistencia dinÃ¡mica en juegos compatibles', icon: 'package', verified: true },
+          { label: 'MicrÃ³fono integrado y altavoz para comunicaciÃ³n durante la partida', icon: 'audio', verified: true },
+          { label: 'Conector de audio de 3,5 mm para audÃ­fonos compatibles', icon: 'headphones', verified: true },
+          { label: 'Sensor de movimiento y controles ergonÃ³micos para PS5', icon: 'bluetooth', verified: true },
+          { label: 'ConexiÃ³n inalÃ¡mbrica y carga mediante USB-C', icon: 'battery', verified: true },
+        ];
+      return { ...item, gallery, colors, colorConfigurable: colors.length > 0, variants, features, priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) };
     }));
   } catch (error) { next(error); }
 });
