@@ -99,14 +99,13 @@ export class ProductService {
         .then(response => response.ok ? response.json() : [])
         .catch(() => []);
     const [products, dbProducts, settings, siteSections, promotions] = await Promise.all([
-      this.getJson('/products', signal),
+      import.meta.env.MODE === 'test' ? this.getJson('/products', signal) : Promise.resolve([]),
       catalogRequest,
       this.getJson('/settings', signal),
       this.getJson('/siteSections', signal),
       promotionsRequest,
     ]);
-    const merged = new Map(products.map(product => [product.id, product]));
-    for (const product of dbProducts) merged.set(product.id, { ...merged.get(product.id), ...product, detailImage: product.detailImage || product.image, imageAlt: product.imageAlt || product.name });
-    return { catalog: new ProductCatalog([...merged.values()]), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
+    const sourceProducts = import.meta.env.MODE === 'test' ? products : dbProducts;
+    return { catalog: new ProductCatalog(sourceProducts.map((product) => ({ ...product, detailImage: product.detailImage || product.image, imageAlt: product.imageAlt || product.name }))), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
   }
 }

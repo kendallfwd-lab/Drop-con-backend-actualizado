@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { PRODUCT_PUBLIC_PREDICATE, isVariantPubliclyVisible } from '../services/commercialVisibility.js';
 
 const router = Router();
 const parseJson = (value, fallback = []) => { try { return value ? JSON.parse(value) : fallback; } catch { return fallback; } };
@@ -15,7 +16,7 @@ router.get('/products', async (_req, res, next) => {
         i.sku, i.quantity AS stock
       FROM products p
       LEFT JOIN inventory_items i ON i.product_id = p.id
-      WHERE p.active=1
+      WHERE ${PRODUCT_PUBLIC_PREDICATE}
       ORDER BY p.featured DESC, p.display_order, p.name
     `);
     res.json(items.map(item => {
@@ -30,7 +31,7 @@ router.get('/products', async (_req, res, next) => {
         return { id, name: image.name || `Vista ${index + 1}`, image: image.url || image.image || '', variantId: image.variantId || null };
       }).filter(image => image.image);
       const usedVariantIds = new Set();
-      const variants = (Array.isArray(storedVariants) ? storedVariants : []).map((rawVariant, index) => {
+      const variants = (Array.isArray(storedVariants) ? storedVariants : []).filter(isVariantPubliclyVisible).map((rawVariant, index) => {
         const variant = rawVariant || {};
         const image = variant.image || variant.primaryImage?.url || variant.primaryImage || '';
         const imageId = variant.imageId || variant.primaryImageId || (image ? gallery.find(entry => entry.image === image)?.id : null) || `${item.id}-image-${index + 1}`;

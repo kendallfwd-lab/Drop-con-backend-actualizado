@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Check } from 'lucide-react';
-import { ProductService } from '../../features/catalog/catalog.js';
+import { ProductCatalog, ProductService } from '../../features/catalog/catalog.js';
 import {
   addCartItem, cartItemCount, cartDiscountBreakdown, createCartItem, readStoredCart, removeCartItem, updateCartItemQuantity,
 } from '../../features/cart/cart.js';
@@ -67,7 +67,12 @@ export function CartProvider({ children }) {
     if (!dynamicEnabled) { setLoadState('ready'); return undefined; }
     const controller = new AbortController();
     service.load(controller.signal).then((next) => { setData(next); setLoadState('ready'); })
-      .catch((error) => { if (error.name !== 'AbortError') setLoadState('fallback'); });
+      .catch((error) => {
+        if (error.name === 'AbortError') return;
+        // La caída del backend no autoriza a reponer productos potencialmente ocultos.
+        setData((current) => ({ ...current, catalog: new ProductCatalog([]), promotions: [], hiddenPromotionKeys: [] }));
+        setLoadState('fallback');
+      });
     return () => controller.abort();
   }, []);
 

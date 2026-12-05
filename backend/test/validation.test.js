@@ -4,6 +4,7 @@ import { validEmail, validPassword, validRole, validPositiveInteger, redactPerso
 import { hasRole } from '../src/services/authorization.js';
 import { canTransitionOrder } from '../src/services/orderRules.js';
 import { AGENTS } from '../src/services/agentCatalog.js';
+import { isProductPubliclyVisible, isVariantPubliclyVisible } from '../src/services/commercialVisibility.js';
 
 test('validates customer and account email formats',()=>{
   assert.equal(validEmail('persona@example.cr'),true);
@@ -32,6 +33,13 @@ test('enforces route roles on the server side',()=>{
   assert.equal(hasRole({role:'admin'},['admin','colaborador']),true);
   assert.equal(hasRole({role:'auditor'},['admin','colaborador']),false);
   assert.equal(hasRole(null,['admin']),false);
+});
+test('applies restrictive commercial visibility to products and variants',()=>{
+  assert.equal(isProductPubliclyVisible({active:1}),true);
+  assert.equal(isProductPubliclyVisible({active:0}),false);
+  assert.equal(isVariantPubliclyVisible({visible:false}),false);
+  assert.equal(isVariantPubliclyVisible({active:false}),false);
+  assert.equal(isVariantPubliclyVisible({visible:true,active:true}),true);
 });
 test('allows only forward order-state transitions',()=>{
   assert.equal(canTransitionOrder('Pendiente','Pagado'),true);
