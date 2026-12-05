@@ -46,12 +46,12 @@ router.get('/products', async (_req, res, next) => {
       const features = storedFeatures.length || !/dualsense|control.*ps5/i.test(`${item.id} ${item.name}`)
         ? storedFeatures
         : [
-          { label: 'RetroalimentaciÃ³n hÃ¡ptica para una respuesta mÃ¡s inmersiva', icon: 'sparkles', verified: true },
-          { label: 'Gatillos adaptativos con resistencia dinÃ¡mica en juegos compatibles', icon: 'package', verified: true },
-          { label: 'MicrÃ³fono integrado y altavoz para comunicaciÃ³n durante la partida', icon: 'audio', verified: true },
-          { label: 'Conector de audio de 3,5 mm para audÃ­fonos compatibles', icon: 'headphones', verified: true },
-          { label: 'Sensor de movimiento y controles ergonÃ³micos para PS5', icon: 'bluetooth', verified: true },
-          { label: 'ConexiÃ³n inalÃ¡mbrica y carga mediante USB-C', icon: 'battery', verified: true },
+          { label: 'Retroalimentaci\u00f3n h\u00e1ptica para una respuesta m\u00e1s inmersiva', icon: 'sparkles', verified: true },
+          { label: 'Gatillos adaptativos con resistencia din\u00e1mica en juegos compatibles', icon: 'package', verified: true },
+          { label: 'Micr\u00f3fono integrado y altavoz para comunicaci\u00f3n durante la partida', icon: 'audio', verified: true },
+          { label: 'Conector de audio de 3,5 mm para aud\u00edfonos compatibles', icon: 'headphones', verified: true },
+          { label: 'Sensor de movimiento y controles ergon\u00f3micos para PS5', icon: 'bluetooth', verified: true },
+          { label: 'Conexi\u00f3n inal\u00e1mbrica y carga mediante USB-C', icon: 'battery', verified: true },
         ];
       return { ...item, gallery, colors, colorConfigurable: colors.length > 0, variants, features, priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) };
     }));
