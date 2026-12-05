@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch --watch-path=src src/server.js",
     "schema": "node scripts/apply-schema.js",
     "seed:catalog": "node scripts/seed.js",
     "seed:demo": "node scripts/seed.js --demo",
