@@ -89,6 +89,8 @@ COOKIE_SECURE=true
 JWT_SECRET=un-secreto-privado-de-32-caracteres-o-mas
 ```
 
+La plantilla pública del frontend está en `frontend/.env.example`. Copiala a `frontend/.env.production` (archivo ignorado por Git), reemplazá el dominio por la URL HTTPS real y ejecutá `npm --prefix frontend run build`. Las claves de MySQL, JWT, Gemini y n8n solo viven en `backend/.env` o en el gestor de secretos del proveedor de despliegue.
+
 La API requiere un entorno Node compatible, MySQL accesible y sus variables privadas. Las claves de Gemini y n8n son opcionales y también deben permanecer fuera de Git. No se suben `.env`, contraseñas, tokens ni datos reales.
 
 ## Datos comerciales
