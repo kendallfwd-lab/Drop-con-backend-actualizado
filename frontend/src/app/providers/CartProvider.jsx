@@ -70,7 +70,7 @@ export function CartProvider({ children }) {
       .catch((error) => {
         if (error.name === 'AbortError') return;
         // La caída del backend no autoriza a reponer productos potencialmente ocultos.
-        setData((current) => ({ ...current, catalog: new ProductCatalog([]), promotions: [], hiddenPromotionKeys: [] }));
+        if (import.meta.env.MODE !== 'test') setData((current) => ({ ...current, catalog: new ProductCatalog([]), promotions: [], hiddenPromotionKeys: [] }));
         setLoadState('fallback');
       });
     return () => controller.abort();

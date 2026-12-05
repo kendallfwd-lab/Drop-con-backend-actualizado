@@ -7,7 +7,7 @@ import { quantityDiscountForProduct } from '../cart/cart.js';
 import { iconMap } from './iconMap.js';
 
 function getDefaultVariantId(product) {
-  return product.colors[0]?.id || product.variants[0]?.id || '';
+  return product.colors.find((color) => color.image === product.image)?.id || product.colors[0]?.id || product.variants[0]?.id || '';
 }
 
 function configuratorCopy(product) {
@@ -38,7 +38,7 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
   const [selectedModel, setSelectedModel] = useState(product.models[0] || '');
   const [selectedVariantId, setSelectedVariantId] = useState(() => getDefaultVariantId(product));
   const [selectedGalleryImage, setSelectedGalleryImage] = useState(product.gallery[0]?.id || product.gallery[0]?.name || '');
-  const [selectedImageOverride, setSelectedImageOverride] = useState(() => product.colors[0]?.image || '');
+  const [selectedImageOverride, setSelectedImageOverride] = useState(() => product.colors.find((color) => color.image === product.image)?.image || product.colors[0]?.image || '');
   const [quantity, setQuantity] = useState(1);
   const selectedColorOption = product.colors.find((color) => color.id === selectedVariantId);
   const selectedVariantOption = product.variants.find((variant) => variant.id === selectedVariantId) || product.variants.find((variant) => variant.name === selectedVariantId);
@@ -66,7 +66,7 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
     setSelectedModel(product.models[0] || '');
     setSelectedVariantId(getDefaultVariantId(product));
     setSelectedGalleryImage(product.gallery[0]?.id || product.gallery[0]?.name || '');
-    setSelectedImageOverride(product.colors[0]?.image || '');
+    setSelectedImageOverride(product.colors.find((color) => color.image === product.image)?.image || product.colors[0]?.image || '');
     setQuantity(1);
   }, [product.id]);
 

@@ -7,6 +7,13 @@ const parseJson = (value, fallback = []) => { try { return value ? JSON.parse(va
 const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toUpperCase() : '#CBD5E1';
 const pendingColor = value => !value || /^color\s*\d+$/i.test(String(value).trim()) || /^(imagen|chatgpt|copia|captura)/i.test(String(value).trim());
 const usableId = value => { const id = String(value || '').trim(); return Boolean(id) && !id.startsWith('data:') && id.length <= 160; };
+const hiddenCategorySet = async () => {
+  try {
+    const [[setting]] = await pool.execute("SELECT setting_value AS value FROM app_settings WHERE setting_key='catalog_category_visibility'");
+    const value = setting?.value ? JSON.parse(setting.value) : {};
+    return new Set(Object.entries(value).filter(([, visible]) => visible === false).map(([category]) => category.toLowerCase()));
+  } catch { return new Set(); }
+};
 
 router.get('/products', async (_req, res, next) => {
   try {
@@ -19,7 +26,8 @@ router.get('/products', async (_req, res, next) => {
       WHERE ${PRODUCT_PUBLIC_PREDICATE}
       ORDER BY p.featured DESC, p.display_order, p.name
     `);
-    res.json(items.map(item => {
+    const hiddenCategories = await hiddenCategorySet();
+    res.json(items.filter((item) => !hiddenCategories.has(String(item.category || '').toLowerCase())).map(item => {
       const images = parseJson(item.gallery);
       const storedVariants = parseJson(item.variants);
       const usedGalleryIds = new Set();

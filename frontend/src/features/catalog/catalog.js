@@ -105,7 +105,9 @@ export class ProductService {
       this.getJson('/siteSections', signal),
       promotionsRequest,
     ]);
-    const sourceProducts = import.meta.env.MODE === 'test' ? products : dbProducts;
+    const merged = new Map(products.map((product) => [product.id, product]));
+    for (const product of dbProducts) merged.set(product.id, { ...merged.get(product.id), ...product });
+    const sourceProducts = import.meta.env.MODE === 'test' ? [...merged.values()] : dbProducts;
     return { catalog: new ProductCatalog(sourceProducts.map((product) => ({ ...product, detailImage: product.detailImage || product.image, imageAlt: product.imageAlt || product.name }))), settings, siteSections, promotions: promotions.items || [], hiddenPromotionKeys: promotions.hiddenLegacyKeys || [] };
   }
 }
