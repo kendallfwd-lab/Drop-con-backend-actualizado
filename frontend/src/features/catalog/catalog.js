@@ -35,7 +35,9 @@ export class Product {
     const number = String(phone).replace(/\D/g, '');
     const selectedModel = this.models.includes(selections.model) ? selections.model : this.models[0];
     const selectedColor = this.colors.find((color) => color.name === selections.color) ?? this.colors[0];
-    const selectedVariant = this.variants.find((variant) => variant.name === selections.variant) ?? this.variants[0];
+    const selectedVariant = this.variants.find((variant) => variant.id === selections.variantId)
+      ?? this.variants.find((variant) => variant.name === selections.variant)
+      ?? this.variants[0];
     const inquiryProductName = this.inquiryProductName || this.name;
     const selectedPrice = this.formatPrice(selectedVariant?.priceCRC ?? this.priceCRC);
     const message = selectedVariant

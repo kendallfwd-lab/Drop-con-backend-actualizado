@@ -2,6 +2,9 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 
 const router = Router();
+const parseJson = (value, fallback = []) => { try { return value ? JSON.parse(value) : fallback; } catch { return fallback; } };
+const validHex = value => /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value).toUpperCase() : '#CBD5E1';
+const pendingColor = value => !value || /^color\s*\d+$/i.test(String(value).trim()) || /^(imagen|chatgpt|copia|captura)/i.test(String(value).trim());
 
 router.get('/products', async (_req, res, next) => {
   try {
@@ -14,7 +17,24 @@ router.get('/products', async (_req, res, next) => {
       WHERE p.active=1
       ORDER BY p.featured DESC, p.display_order, p.name
     `);
-    res.json(items.map(item => { let images = []; let savedVariants = []; let features = []; try { images = item.gallery ? JSON.parse(item.gallery) : []; } catch {} try { savedVariants = item.variants ? JSON.parse(item.variants) : []; } catch {} try { features = item.features ? JSON.parse(item.features) : []; } catch {} const gallery = images.map((image, index) => ({ name: `Vista ${index + 1}`, image: image?.image || image })); const colors = savedVariants.length ? savedVariants.map((variant, index) => ({ name: (/imagen|chatgpt|copia|captura/i.test(String(variant.name || '')) ? `Color ${index + 1}` : (variant.name || `Color ${index + 1}`)), image: variant.image, hex: variant.hex || ['#f4f4f5','#7c3aed','#dc2626','#2563eb','#ec4899','#18181b','#64748b','#38bdf8'][index % 8] })) : gallery.map((item, index) => ({ name: `Color ${index + 1}`, image: item.image, hex: ['#f4f4f5','#7c3aed','#dc2626','#2563eb','#ec4899','#18181b','#64748b','#38bdf8'][index % 8] })); const variants = savedVariants.some(variant => Number.isFinite(Number(variant.priceCRC))) ? savedVariants : []; return { ...item, gallery, colors: colors.length > 1 ? colors : [], colorConfigurable: colors.length > 1, variants, features, priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) }; }));
+    res.json(items.map(item => {
+      const images = parseJson(item.gallery);
+      const storedVariants = parseJson(item.variants);
+      const gallery = (Array.isArray(images) ? images : []).map((rawImage, index) => {
+        const image = typeof rawImage === 'string' ? { id: `${item.id}-image-${index + 1}`, url: rawImage } : rawImage || {};
+        return { id: image.id || `${item.id}-image-${index + 1}`, name: image.name || `Vista ${index + 1}`, image: image.url || image.image || '', variantId: image.variantId || null };
+      }).filter(image => image.image);
+      const variants = (Array.isArray(storedVariants) ? storedVariants : []).map((rawVariant, index) => {
+        const variant = rawVariant || {};
+        const image = variant.image || variant.primaryImage?.url || variant.primaryImage || '';
+        const imageId = variant.imageId || variant.primaryImageId || (image ? gallery.find(entry => entry.image === image)?.id : null) || `${item.id}-image-${index + 1}`;
+        const name = pendingColor(variant.colorName || variant.name) ? 'Pendiente de revisión' : String(variant.colorName || variant.name).trim();
+        const imageIds = Array.isArray(variant.imageIds) && variant.imageIds.length ? variant.imageIds : [imageId];
+        return { ...variant, id: variant.id || `${item.id}-variant-${index + 1}`, imageId, imageIds, image, name, colorName: name, colorHex: validHex(variant.colorHex || variant.hex), hex: validHex(variant.colorHex || variant.hex), requiresReview: Boolean(variant.requiresReview || name === 'Pendiente de revisión') };
+      }).filter(variant => variant.image || variant.imageIds.length);
+      const colors = variants.filter(variant => variant.image).map(variant => ({ id: variant.id, name: variant.colorName, image: variant.image, imageId: variant.imageId, imageIds: variant.imageIds, hex: variant.colorHex, requiresReview: variant.requiresReview }));
+      return { ...item, gallery, colors, colorConfigurable: colors.length > 0, variants, features: parseJson(item.features), priceCRC: Number(item.priceCRC), featured: Boolean(item.featured), stock: Number(item.stock ?? 0) };
+    }));
   } catch (error) { next(error); }
 });
 

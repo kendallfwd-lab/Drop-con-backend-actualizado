@@ -4,6 +4,29 @@ import { AGENTS } from './agentCatalog.js';
 
 export { AGENTS };
 
+export async function analyzeProductImages({ images = [], userId }) {
+  if (!process.env.GEMINI_API_KEY) throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'), { status: 503 });
+  const safeImages = images.filter(item => item && typeof item.dataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(item.dataUrl)).slice(0, 8);
+  if (!safeImages.length) throw Object.assign(new Error('Adjunta al menos una imagen válida para analizar.'), { status: 400 });
+  const parts = [{ text: 'Analiza cada imagen de producto. Identifica únicamente el color físico visible; no uses el nombre del archivo ni el orden como evidencia. Devuelve SOLO JSON válido con {"variants":[{"imageId":"...","colorName":"...","colorHex":"#RRGGBB","confidence":0.0,"requiresReview":false}]} . Si no puedes distinguirlo, usa colorName "Pendiente de revisión", colorHex "#CBD5E1", confidence 0 y requiresReview true. Conserva exactamente cada imageId recibido.' }];
+  for (const item of safeImages) {
+    const [, mime, data] = item.dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/i) || [];
+    if (data) parts.push({ text: `imageId=${String(item.imageId || '').slice(0, 100)}` }, { inline_data: { mime_type: mime, data } });
+  }
+  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, signal: AbortSignal.timeout(45000),
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 1200 } }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(payload.error?.message || 'Gemini no pudo analizar las imágenes.'), { status: 502 });
+  const text = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '{}';
+  let parsed; try { parsed = JSON.parse(text); } catch { throw Object.assign(new Error('Gemini devolvió un análisis no válido.'), { status: 502 }); }
+  const variants = Array.isArray(parsed.variants) ? parsed.variants.map(item => ({ imageId: String(item.imageId || ''), colorName: String(item.colorName || 'Pendiente de revisión').slice(0, 80), colorHex: /^#[0-9a-f]{6}$/i.test(item.colorHex) ? String(item.colorHex).toUpperCase() : '#CBD5E1', confidence: Math.max(0, Math.min(1, Number(item.confidence) || 0)), requiresReview: Boolean(item.requiresReview) || String(item.colorName || '').toLowerCase() === 'pendiente de revisión' })) : [];
+  await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,1)', [userId, 'product-color-analysis', JSON.stringify({ images: safeImages.length }), `Analizadas ${variants.length} variantes.`, model]);
+  return { model, variants };
+}
+
 const descriptions = {
   'product-studio':'Sos el asistente de creacion de productos de Drop Zone CR. Trabaja solo sobre el borrador actual y no busques productos existentes. Devolve solamente JSON valido, sin markdown, con {message,changes,nextQuestion}. changes solo puede incluir name, category, priceCRC, quantity, sku y description. Extrae datos dados por el administrador; no inventes precios, existencias, SKU, compatibilidad ni especificaciones. Podes crear una descripcion comercial solo si el administrador la solicita. Pregunta por un campo faltante a la vez.',
   'billing-assistant':'Ayuda a revisar comprobantes comerciales internos de Drop Zone. Usa solo las facturas, líneas y totales del contexto autorizado; nunca cambies cálculos, inventes clientes o afirmes validez fiscal. Señala faltantes y recuerda que el documento no sustituye la factura electrónica oficial.',
@@ -58,7 +81,9 @@ export async function runAgent({ agentId, message, role, userId }) {
   const input=String(message||'').trim();
   if(!input||input.length>5000) throw Object.assign(new Error('Ingresá una consulta de hasta 5.000 caracteres.'),{status:400});
   const safeInput=redactPersonalData(input);
+  const localProductDraft=()=>JSON.stringify({message:'Gemini no está disponible. Puedo seguir con un borrador local; completá los campos del producto y revisalos antes de guardar.',changes:{},nextQuestion:'¿Cuál es el nombre del producto?',fallback:true});
   if(!process.env.GEMINI_API_KEY){
+    if(agentId==='product-studio')return {agentId,agentName:agent.name,answer:localProductDraft(),model:'local-fallback',fallback:true};
     if(agentId==='campaign-studio'){
       const answer=JSON.stringify({schemaVersion:'1.0',templateId:'CASES_PREMIUM',internalName:'Borrador de promoción Drop Zone',content:{category:'Precio exclusivo',headline:'Promoción especial',description:`${safeInput.slice(0,280)}. Revisá el contenido antes de publicarlo.`,secondaryText:'Sujeto a disponibilidad.',priceLabel:'Precio especial',buttonText:'Ver promoción',imageAlt:'Promoción de Drop Zone'},promotionType:'discount',actionType:'open-product',fallback:true});
       return {agentId,agentName:agent.name,answer,model:'local-fallback',fallback:true};
@@ -79,7 +104,9 @@ export async function runAgent({ agentId, message, role, userId }) {
   answer=result.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('')||'No se obtuvo una respuesta.';
   }catch(error){
     const failure=error.status?error:Object.assign(new Error('No fue posible contactar al proveedor de IA. Verificá GEMINI_API_KEY y la conectividad del servidor.'),{status:502});
-    if(agentId==='campaign-studio'){
+    if(agentId==='product-studio'){
+      answer=localProductDraft();
+    }else if(agentId==='campaign-studio'){
       answer=JSON.stringify({schemaVersion:'1.0',templateId:'CASES_PREMIUM',internalName:'Borrador de promoción Drop Zone',content:{category:'Precio exclusivo',headline:'Promoción especial',description:`${safeInput.slice(0,280)}. Revisá el contenido antes de publicarlo.`,secondaryText:'Sujeto a disponibilidad.',priceLabel:'Precio especial',buttonText:'Ver promoción',imageAlt:'Promoción de Drop Zone'},promotionType:'discount',actionType:'open-product',fallback:true});
     }else{
       await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(failure.message||'Fallo de IA').slice(0,300),model]);
@@ -88,6 +115,6 @@ export async function runAgent({ agentId, message, role, userId }) {
   }
   await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,1)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),`Respuesta generada (${answer.length} caracteres).`,model]);
   await pool.execute('INSERT INTO audit_logs(user_id,action,entity_type,details) VALUES(?,?,?,?)',[userId,'AI_QUERY',agent.id,JSON.stringify({model})]);
-  const fallback=agentId==='campaign-studio'&&answer.includes('"fallback":true');
+  const fallback=['campaign-studio','product-studio'].includes(agentId)&&answer.includes('"fallback":true');
   return { agentId, agentName:agent.name, answer, model, ...(fallback?{fallback:true}:{}) };
 }

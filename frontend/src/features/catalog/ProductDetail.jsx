@@ -6,8 +6,16 @@ import { QuantityStepper, WhatsAppLink } from '../../components/common/Shared.js
 import { quantityDiscountForProduct } from '../cart/cart.js';
 import { iconMap } from './iconMap.js';
 
-function getDefaultColorName(product) {
-  return product.colors.find((color) => color.image === product.image)?.name || product.colors[0]?.name || '';
+function getDefaultVariantId(product) {
+  return product.colors[0]?.id || product.variants[0]?.id || '';
+}
+
+function configuratorCopy(product) {
+  const category = `${product.category || ''} ${product.name || ''}`.toLowerCase();
+  if (/control|dualsense|playstation|xbox|gaming/.test(category)) return { eyebrow: 'PERSONALIZÁ TU CONTROL', title: 'Elegí tu color' };
+  if (/aud[ií]fono|airpods|audio|headset/.test(category)) return { eyebrow: 'PERSONALIZÁ TUS AUDÍFONOS', title: 'Elegí tu color' };
+  if (/estuche|case|funda/.test(category)) return { eyebrow: 'PERSONALIZÁ TU ESTUCHE', title: product.models.length ? 'Elegí modelo y color' : 'Elegí tu color' };
+  return { eyebrow: 'PERSONALIZÁ TU PRODUCTO', title: product.models.length ? 'Elegí modelo y color' : 'Elegí tu variante' };
 }
 
 function ConfiguratorPicker({ label, value, options, onChange }) {
@@ -28,13 +36,14 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
     ? product.specSourceLinks
     : product.specSourceUrl ? [{ label: `Ver ficha oficial de ${specificationBrand}`, url: product.specSourceUrl }] : [];
   const [selectedModel, setSelectedModel] = useState(product.models[0] || '');
-  const [selectedColor, setSelectedColor] = useState(() => getDefaultColorName(product));
-  const [selectedVariant, setSelectedVariant] = useState(product.variants[0]?.name || '');
-  const [selectedGalleryImage, setSelectedGalleryImage] = useState(product.gallery[0]?.name || '');
+  const [selectedVariantId, setSelectedVariantId] = useState(() => getDefaultVariantId(product));
+  const [selectedGalleryImage, setSelectedGalleryImage] = useState(product.gallery[0]?.id || product.gallery[0]?.name || '');
   const [quantity, setQuantity] = useState(1);
-  const selectedColorOption = product.colors.find((color) => color.name === selectedColor);
-  const selectedVariantOption = product.variants.find((variant) => variant.name === selectedVariant);
-  const selectedGalleryOption = product.gallery.find((item) => item.name === selectedGalleryImage);
+  const selectedColorOption = product.colors.find((color) => color.id === selectedVariantId);
+  const selectedVariantOption = product.variants.find((variant) => variant.id === selectedVariantId) || product.variants.find((variant) => variant.name === selectedVariantId);
+  const selectedVariantImageIds = selectedColorOption?.imageIds || selectedVariantOption?.imageIds || (selectedColorOption?.imageId ? [selectedColorOption.imageId] : []);
+  const visibleGallery = selectedVariantImageIds.length ? product.gallery.filter((item) => selectedVariantImageIds.includes(item.id)) : product.gallery;
+  const selectedGalleryOption = visibleGallery.find((item) => item.id === selectedGalleryImage || item.name === selectedGalleryImage) || visibleGallery[0];
   const activeImage = selectedVariantOption?.image || selectedColorOption?.image || selectedGalleryOption?.image || product.detailImage || product.image;
   const activeUnitPrice = selectedVariantOption?.priceCRC ?? product.priceCRC;
   const activePrice = product.formatPrice(activeUnitPrice);
@@ -43,26 +52,28 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
   const quantityDiscountAmount = quantityDiscount?.amount || 0;
   const activeQuantityPrice = product.formatPrice(Math.max(0, activeQuantitySubtotal - quantityDiscountAmount));
   const activeQuantitySubtotalPrice = product.formatPrice(activeQuantitySubtotal);
-  const inquirySelections = { model: selectedModel, color: selectedColor, variant: selectedVariant };
+  const selectedColor = selectedColorOption?.name || '';
+  const selectedVariant = selectedVariantOption?.name || '';
+  const inquirySelections = { model: selectedModel, color: selectedColor, variant: selectedVariant, variantId: selectedVariantId };
+  const copy = configuratorCopy(product);
 
   useEffect(() => {
     setSelectedModel(product.models[0] || '');
-    setSelectedColor(getDefaultColorName(product));
-    setSelectedVariant(product.variants[0]?.name || '');
-    setSelectedGalleryImage(product.gallery[0]?.name || '');
+    setSelectedVariantId(getDefaultVariantId(product));
+    setSelectedGalleryImage(product.gallery[0]?.id || product.gallery[0]?.name || '');
     setQuantity(1);
   }, [product.id]);
 
   const chooseColor = (color) => {
     if (!color) return;
-    setSelectedColor(color.name);
-    const galleryMatch = product.gallery.find((item) => item.image === color.image);
-    if (galleryMatch) setSelectedGalleryImage(galleryMatch.name);
+    setSelectedVariantId(color.id);
+    const galleryMatch = product.gallery.find((item) => item.id === color.imageId || item.image === color.image);
+    if (galleryMatch) setSelectedGalleryImage(galleryMatch.id || galleryMatch.name);
   };
   const chooseGalleryImage = (item) => {
-    setSelectedGalleryImage(item.name);
-    const colorMatch = product.colors.find((color) => color.image === item.image);
-    if (colorMatch) setSelectedColor(colorMatch.name);
+    setSelectedGalleryImage(item.id || item.name);
+    const colorMatch = product.colors.find((color) => color.imageId === item.id || color.image === item.image);
+    if (colorMatch) setSelectedVariantId(colorMatch.id);
   };
   const handleQuantityChange = (nextQuantity) => {
     setQuantity(nextQuantity);
@@ -110,24 +121,24 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
               </>}
             </motion.div></AnimatePresence>
           </div>
-          {(product.configurable || product.colorConfigurable) && <div className="product-configurator" role="group" aria-labelledby="color-configurator-title">
-            <div className="product-configurator__heading"><div><span>{product.configuratorEyebrow || 'PERSONALIZÁ TU ESTUCHE'}</span><strong id="color-configurator-title">{product.configuratorTitle || 'Elegí modelo y color'}</strong></div><span>{product.colors.length} colores</span></div>
+          {(product.configurable || product.colorConfigurable) && product.colors.length > 0 && <div className="product-configurator" role="group" aria-labelledby="color-configurator-title">
+            <div className="product-configurator__heading"><div><span>{product.configuratorEyebrow || copy.eyebrow}</span><strong id="color-configurator-title">{product.configuratorTitle || copy.title}</strong></div><span>{product.colors.length} colores</span></div>
             <div className={product.models.length ? 'product-configurator__fields' : 'product-configurator__fields product-configurator__fields--single'}>
               {product.models.length > 0 && <label>{product.modelLabel || 'Modelo'}<ConfiguratorPicker label={product.modelLabel || 'Modelo'} value={selectedModel} options={product.models} onChange={setSelectedModel} /></label>}
               <label>Color<ConfiguratorPicker label="Color" value={selectedColor} options={product.colors.map((color) => color.name)} onChange={(colorName) => chooseColor(product.colors.find((color) => color.name === colorName))} /></label>
             </div>
-            <div className="case-colors" role="group" aria-label="Colores disponibles">{product.colors.map((color) => <button key={color.name} type="button" className={selectedColor === color.name ? 'case-color case-color--active' : 'case-color'} onClick={() => chooseColor(color)} aria-label={`Elegir color ${color.name}`} aria-pressed={selectedColor === color.name}><span style={{ backgroundColor: color.hex }} aria-hidden="true" /><small>{color.name}</small></button>)}</div>
+            <div className="case-colors" role="group" aria-label="Colores disponibles">{product.colors.map((color) => <button key={color.id} type="button" className={selectedVariantId === color.id ? 'case-color case-color--active' : 'case-color'} onClick={() => chooseColor(color)} aria-label={`Elegir color ${color.name}`} aria-pressed={selectedVariantId === color.id}><span style={{ backgroundColor: color.hex }} aria-hidden="true" /><small>{color.name}</small></button>)}</div>
           </div>}
           {product.variants.length > 0 && <div className="product-configurator" role="group" aria-labelledby="variant-configurator-title">
             <div className="product-configurator__heading"><div><span>{product.configuratorEyebrow || 'ELEGÍ TU OPCIÓN'}</span><strong id="variant-configurator-title">{product.configuratorTitle || 'Seleccioná la opción que necesitás'}</strong></div><span>{product.variants.length} opciones</span></div>
             <div className="product-configurator__fields product-configurator__fields--single">
-              <label>{product.variantLabel || 'Opción'}<ConfiguratorPicker label={product.variantLabel || 'Opción'} value={selectedVariant} options={product.variants.map((variant) => variant.name)} onChange={setSelectedVariant} /></label>
+              <label>{product.variantLabel || 'Opción'}<ConfiguratorPicker label={product.variantLabel || 'Opción'} value={selectedVariant} options={product.variants.map((variant) => variant.name)} onChange={(name) => setSelectedVariantId(product.variants.find((variant) => variant.name === name)?.id || selectedVariantId)} /></label>
             </div>
-            {product.showVariantPrices && <div className="variant-options" role="group" aria-label="Opciones de capacidad y precio">{product.variants.map((variant) => <button key={variant.name} type="button" className={selectedVariant === variant.name ? 'variant-option variant-option--active' : 'variant-option'} onClick={() => setSelectedVariant(variant.name)} aria-pressed={selectedVariant === variant.name}><span>{variant.name}</span><strong>{product.formatPrice(variant.priceCRC)}</strong></button>)}</div>}
+            {product.showVariantPrices && <div className="variant-options" role="group" aria-label="Opciones de capacidad y precio">{product.variants.map((variant) => <button key={variant.id} type="button" className={selectedVariantId === variant.id ? 'variant-option variant-option--active' : 'variant-option'} onClick={() => setSelectedVariantId(variant.id)} aria-pressed={selectedVariantId === variant.id}><span>{variant.name}</span><strong>{product.formatPrice(variant.priceCRC)}</strong></button>)}</div>}
           </div>}
-          {product.gallery.length > 0 && <div className="product-configurator" role="group" aria-labelledby="gallery-configurator-title">
-            <div className="product-configurator__heading"><div><span>GALERÍA DEL PRODUCTO</span><strong id="gallery-configurator-title">Elegí la vista que querés ver</strong></div><span>{product.gallery.length} fotos</span></div>
-            <div className="image-gallery-options">{product.gallery.map((item) => <button key={item.name} type="button" className={selectedGalleryImage === item.name ? 'image-gallery-option image-gallery-option--active' : 'image-gallery-option'} onClick={() => chooseGalleryImage(item)} aria-pressed={selectedGalleryImage === item.name}><img src={item.image} alt="" aria-hidden="true" /><span>{item.name}</span></button>)}</div>
+          {visibleGallery.length > 1 && <div className="product-configurator" role="group" aria-labelledby="gallery-configurator-title">
+            <div className="product-configurator__heading"><div><span>GALERÍA DE LA VARIANTE</span><strong id="gallery-configurator-title">Elegí la vista que querés ver</strong></div><span>{visibleGallery.length} fotos</span></div>
+            <div className="image-gallery-options">{visibleGallery.map((item) => <button key={item.id || item.name} type="button" className={selectedGalleryImage === (item.id || item.name) ? 'image-gallery-option image-gallery-option--active' : 'image-gallery-option'} onClick={() => chooseGalleryImage(item)} aria-pressed={selectedGalleryImage === (item.id || item.name)}><img src={item.image} alt="" aria-hidden="true" /><span>{item.name}</span></button>)}</div>
           </div>}
           <div className="purchase-row">
             <QuantityStepper value={quantity} onChange={handleQuantityChange} />
