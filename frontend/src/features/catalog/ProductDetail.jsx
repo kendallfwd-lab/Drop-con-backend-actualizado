@@ -55,6 +55,10 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
   const activeQuantitySubtotalPrice = product.formatPrice(activeQuantitySubtotal);
   const selectedColor = selectedColorOption?.name || '';
   const selectedVariant = selectedVariantOption?.name || '';
+  const hasIndependentVariants = product.variants.length > 0 && !(product.colors.length > 0
+    && product.variants.length === product.colors.length
+    && product.variants.every((variant, index) => variant.name === product.colors[index]?.name
+      && (variant.imageId === product.colors[index]?.imageId || variant.image === product.colors[index]?.image)));
   const inquirySelections = { model: selectedModel, color: selectedColor, variant: selectedVariant, variantId: selectedVariantId };
   const copy = configuratorCopy(product);
 
@@ -132,7 +136,7 @@ export default function ProductDetail({ product, settings, onTabChange, tab, red
             </div>
             <div className="case-colors" role="group" aria-label="Colores disponibles">{product.colors.map((color) => <button key={color.id} type="button" className={selectedVariantId === color.id ? 'case-color case-color--active' : 'case-color'} onPointerDown={(event) => { event.preventDefault(); chooseColor(color); }} onClick={() => chooseColor(color)} aria-label={`Elegir color ${color.name}`} aria-pressed={selectedVariantId === color.id}><span style={{ backgroundColor: color.hex }} aria-hidden="true" /><small>{color.name}</small></button>)}</div>
           </div>}
-          {product.variants.length > 0 && <div className="product-configurator" role="group" aria-labelledby="variant-configurator-title">
+          {hasIndependentVariants && <div className="product-configurator" role="group" aria-labelledby="variant-configurator-title">
             <div className="product-configurator__heading"><div><span>{product.configuratorEyebrow || 'ELEGÍ TU OPCIÓN'}</span><strong id="variant-configurator-title">{product.configuratorTitle || 'Seleccioná la opción que necesitás'}</strong></div><span>{product.variants.length} opciones</span></div>
             <div className="product-configurator__fields product-configurator__fields--single">
               <label>{product.variantLabel || 'Opción'}<ConfiguratorPicker label={product.variantLabel || 'Opción'} value={selectedVariant} options={product.variants.map((variant) => variant.name)} onChange={(name) => setSelectedVariantId(product.variants.find((variant) => variant.name === name)?.id || selectedVariantId)} /></label>
