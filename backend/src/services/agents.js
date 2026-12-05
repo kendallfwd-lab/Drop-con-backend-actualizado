@@ -57,8 +57,14 @@ export async function runAgent({ agentId, message, role, userId }) {
   if(!agent.roles.includes(role)) throw Object.assign(new Error('Tu rol no puede usar este agente.'),{status:403});
   const input=String(message||'').trim();
   if(!input||input.length>5000) throw Object.assign(new Error('Ingresá una consulta de hasta 5.000 caracteres.'),{status:400});
-  if(!process.env.GEMINI_API_KEY) throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'),{status:503});
   const safeInput=redactPersonalData(input);
+  if(!process.env.GEMINI_API_KEY){
+    if(agentId==='campaign-studio'){
+      const answer=JSON.stringify({schemaVersion:'1.0',templateId:'CASES_PREMIUM',internalName:'Borrador de promoción Drop Zone',content:{category:'Precio exclusivo',headline:'Promoción especial',description:`${safeInput.slice(0,280)}. Revisá el contenido antes de publicarlo.`,secondaryText:'Sujeto a disponibilidad.',priceLabel:'Precio especial',buttonText:'Ver promoción',imageAlt:'Promoción de Drop Zone'},promotionType:'discount',actionType:'open-product',fallback:true});
+      return {agentId,agentName:agent.name,answer,model:'local-fallback',fallback:true};
+    }
+    throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'),{status:503});
+  }
   const context=await buildContext(agentId,safeInput);
   delete context.isDemo;
   const model=process.env.GEMINI_MODEL||'gemini-flash-lite-latest';
@@ -71,8 +77,17 @@ export async function runAgent({ agentId, message, role, userId }) {
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw Object.assign(new Error(result.error?.message||'El proveedor de IA no respondió.'),{status:502});
   answer=result.candidates?.[0]?.content?.parts?.map(part=>part.text||'').join('')||'No se obtuvo una respuesta.';
-  }catch(error){const failure=error.status?error:Object.assign(new Error('No fue posible contactar al proveedor de IA. Verificá GEMINI_API_KEY y la conectividad del servidor.'),{status:502});await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(failure.message||'Fallo de IA').slice(0,300),model]);throw failure}
+  }catch(error){
+    const failure=error.status?error:Object.assign(new Error('No fue posible contactar al proveedor de IA. Verificá GEMINI_API_KEY y la conectividad del servidor.'),{status:502});
+    if(agentId==='campaign-studio'){
+      answer=JSON.stringify({schemaVersion:'1.0',templateId:'CASES_PREMIUM',internalName:'Borrador de promoción Drop Zone',content:{category:'Precio exclusivo',headline:'Promoción especial',description:`${safeInput.slice(0,280)}. Revisá el contenido antes de publicarlo.`,secondaryText:'Sujeto a disponibilidad.',priceLabel:'Precio especial',buttonText:'Ver promoción',imageAlt:'Promoción de Drop Zone'},promotionType:'discount',actionType:'open-product',fallback:true});
+    }else{
+      await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,0)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),String(failure.message||'Fallo de IA').slice(0,300),model]);
+      throw failure;
+    }
+  }
   await pool.execute('INSERT INTO ai_agent_logs(user_id,agent_name,input_summary,output_summary,model,success) VALUES(?,?,?,?,?,1)',[userId,agent.id,JSON.stringify({characters:input.length,section:agentId}),`Respuesta generada (${answer.length} caracteres).`,model]);
   await pool.execute('INSERT INTO audit_logs(user_id,action,entity_type,details) VALUES(?,?,?,?)',[userId,'AI_QUERY',agent.id,JSON.stringify({model})]);
-  return { agentId, agentName:agent.name, answer, model };
+  const fallback=agentId==='campaign-studio'&&answer.includes('"fallback":true');
+  return { agentId, agentName:agent.name, answer, model, ...(fallback?{fallback:true}:{}) };
 }

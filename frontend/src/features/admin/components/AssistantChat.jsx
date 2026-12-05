@@ -19,13 +19,21 @@ function loadStoredThreads(key) {
   try {
     const parsed = JSON.parse(localStorage.getItem(key) || '{}');
     const threads = Array.isArray(parsed.threads)
-      ? parsed.threads.map(thread => ({ ...thread, messages: Array.isArray(thread.messages) ? thread.messages.map(({ demo, ...message }) => message) : [] }))
+      ? parsed.threads.map(thread => ({ ...thread, messages: Array.isArray(thread.messages) ? thread.messages.map(({ demo, ...message }) => ({ ...message, content: message.role === 'assistant' ? readableAnswer(message.content) : message.content })) : [] }))
       : [];
     return { threads, activeId: parsed.activeId || null };
   }
   catch { return { threads: [], activeId: null }; }
 }
 function timeLabel(value) { return new Intl.DateTimeFormat('es-CR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)); }
+function readableAnswer(value) {
+  if (typeof value !== 'string') return String(value ?? '');
+  try {
+    const parsed = JSON.parse(value);
+    if (parsed && typeof parsed === 'object' && parsed.message) return [parsed.message, parsed.nextQuestion].filter(Boolean).join('\n\n');
+  } catch { /* respuesta de texto normal */ }
+  return value;
+}
 
 export default function AssistantChat({ user }) {
   const key = storageKey(user);
@@ -77,7 +85,7 @@ export default function AssistantChat({ user }) {
     try {
       const result = answerMode === 'gemini' && selectedAgent ? await adminRequest(`/agents/${selectedAgent}/run`, { method: 'POST', body: JSON.stringify({ message: question }) }) : await adminRequest('/assistant/query', { method: 'POST', body: JSON.stringify({ message: question }) });
       const selectedAgentName = agents.find(agent => agent.id === selectedAgent)?.name;
-      const assistantMessage = { id: crypto.randomUUID(), role: 'assistant', content: result.answer, sources: result.sources || (answerMode === 'gemini' ? [`Gemini · ${selectedAgentName || result.model || 'Agente'}`] : []), demo: Boolean(result.demo), createdAt: now() };
+      const assistantMessage = { id: crypto.randomUUID(), role: 'assistant', content: readableAnswer(result.answer), sources: result.sources || (answerMode === 'gemini' ? [`Gemini · ${selectedAgentName || result.model || 'Agente'}`] : []), demo: Boolean(result.demo), createdAt: now() };
       setThreads(items => items.map(item => item.id === thread.id ? { ...item, updatedAt: now(), messages: [...item.messages, assistantMessage] } : item));
     } catch (error) {
       const assistantMessage = { id: crypto.randomUUID(), role: 'assistant', content: `No pude consultar la información ahora. ${error.message}`, sources: [], createdAt: now(), failed: true };
