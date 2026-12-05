@@ -12,3 +12,9 @@ work/
 backend/.env
 backend/.demo.local.env
 backend/node_modules/
+
+# Archivos temporales de sesión del entorno local.
+.activate.json
+.login.json
+.promo.json
+.tmp-cookies.txt
