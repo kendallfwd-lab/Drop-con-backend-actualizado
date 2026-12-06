@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAdminAuth } from '../auth/AdminAuthContext.jsx';
 import '../styles/admin.css';
+import '../styles/admin-visual.css';
 
 const DEMO_EMAIL = 'demo@dropzone.local';
 
