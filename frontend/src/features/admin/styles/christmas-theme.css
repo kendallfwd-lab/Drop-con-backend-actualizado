@@ -38,3 +38,9 @@
 @media(max-width:850px){[data-admin-root] .dz-seasonal-control-floating{left:18px;bottom:14px}}
 @media(max-width:560px){[data-admin-root][data-seasonal-theme="christmas"] .dz-kpi::before{display:none}[data-admin-root][data-seasonal-theme="christmas"] .dz-seasonal-control{margin-inline:2px}}
 @media(prefers-reduced-motion:reduce){[data-admin-root][data-seasonal-theme="christmas"] *{animation:none!important;transition:none!important}}
+[data-admin-root][data-seasonal-theme="christmas"] .dz-sidebar{background-image:none;padding-top:22px}
+[data-admin-root][data-seasonal-theme="christmas"] .dz-sidebar::before,[data-admin-root][data-seasonal-theme="christmas"] .dz-topbar::before,[data-admin-root][data-seasonal-theme="christmas"] .dz-sidebar-brand::after,[data-admin-root][data-seasonal-theme="christmas"] .dz-page-heading::after,[data-admin-root][data-seasonal-theme="christmas"] .dz-page-heading h1::before,[data-admin-root][data-seasonal-theme="christmas"] .dz-kpi::before,[data-admin-root][data-seasonal-theme="christmas"] .dz-kpi::after{display:none!important}
+[data-admin-root][data-seasonal-theme="christmas"] .dz-page-heading{padding-top:0}
+[data-admin-root][data-seasonal-theme="christmas"] .dz-kpi{padding-bottom:11px}
+[data-admin-root][data-seasonal-theme="christmas"] .dz-revenue-panel{background-image:none}
+.dz-orders-panel .dz-table-scroll th:first-child,.dz-orders-panel .dz-table-scroll td:first-child{width:auto;padding-left:16px;white-space:nowrap}
