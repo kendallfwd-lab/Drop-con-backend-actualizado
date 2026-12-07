@@ -51,6 +51,8 @@ export function applyTheme(config) {
   });
   root.dataset.adminTheme = theme.id;
   root.dataset.themeIntensity = String(config.intensity ?? 60);
+  const intensity = Number(config.intensity ?? 60);
+  root.dataset.themeIntensityLevel = intensity < 12 ? '0' : intensity < 38 ? '25' : intensity < 63 ? '50' : intensity < 88 ? '75' : '100';
   Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(name, value));
   root.classList.toggle('dz-theme-reduced-motion', Boolean(config.reducedMotion));
   root.classList.toggle('dz-theme-high-contrast', Boolean(config.highContrast));
