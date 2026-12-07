@@ -11,6 +11,16 @@ const templates = [
   { id: 'PORTABLE_ENERGY', label: 'Portable Energy', accent: 'ice' },
 ];
 const money = value => new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 }).format(Number(value || 0));
+const readGalleryImages = gallery => {
+  if (Array.isArray(gallery)) return gallery.map(item => typeof item === 'string' ? item : item?.image).filter(Boolean);
+  if (typeof gallery !== 'string') return [];
+  try {
+    const parsed = JSON.parse(gallery);
+    return Array.isArray(parsed) ? parsed.map(item => typeof item === 'string' ? item : item?.image).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+};
 const readPromotionImage = file => new Promise((resolve, reject) => {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return reject(new Error('Elegí una imagen PNG, JPG o WebP.'));
   if (file.size > 2 * 1024 * 1024) return reject(new Error('La imagen debe pesar 2 MB o menos.'));
@@ -61,7 +71,7 @@ export default function PromotionStudio({ promotion = null, products = [], onClo
   const current = draft || { templateKey, headline: selected ? `${selected.name} a precio especial` : 'Tu promocion especial', description: 'Prepara una propuesta para tus clientes con productos del catalogo.', secondaryText: selected?.name || 'Selecciona productos del catalogo', priceLabel: 'Precio especial', buttonText: 'Ver promocion', imageUrl: imageUrl || selected?.image, imageAlt: selected?.name || 'Promocion Drop Zone' };
   const template = templates.find(item => item.id === current.templateKey) || templates[0];
   const previewImages = useMemo(() => {
-    const images = selectedProducts.flatMap(product => [product.image, ...(product.gallery || []).map(item => item.image)]).filter(Boolean);
+    const images = selectedProducts.flatMap(product => [product.image, ...readGalleryImages(product.gallery)]).filter(Boolean);
     const uniqueImages = [...new Set(images)].slice(0, 4);
     const fallbackImage = current.imageUrl || imageUrl || selected?.image;
     return [...new Set([localPreview, ...uniqueImages, fallbackImage].filter(Boolean))].slice(0, 4);
