@@ -73,13 +73,17 @@ export default function PromotionStudio({ promotion = null, products = [], onClo
   const previewImages = useMemo(() => {
     const images = selectedProducts.flatMap(product => [product.image, ...readGalleryImages(product.gallery)]).filter(Boolean);
     const uniqueImages = [...new Set(images)].slice(0, 4);
-    const fallbackImage = current.imageUrl || imageUrl || selected?.image;
+    const fallbackImage = uniqueImages.length ? null : current.imageUrl || imageUrl || selected?.image;
     return [...new Set([localPreview, ...uniqueImages, fallbackImage].filter(Boolean))].slice(0, 4);
   }, [current.imageUrl, imageUrl, localPreview, selected, selectedProducts]);
 
   const toggleProduct = product => {
-    setSelectedProductIds(ids => ids.includes(String(product.id)) ? ids.filter(id => id !== String(product.id)) : [...ids, String(product.id)]);
-    if (!imageUrl && product.image) setImageUrl(product.image);
+    const nextIds = selectedProductIds.includes(String(product.id)) ? selectedProductIds.filter(id => id !== String(product.id)) : [...selectedProductIds, String(product.id)];
+    const nextProducts = nextIds.map(id => products.find(item => String(item.id) === id)).filter(Boolean);
+    setSelectedProductIds(nextIds);
+    setDraft(null);
+    setLocalPreview('');
+    setImageUrl(nextProducts[0]?.image || '');
   };
   const payload = () => ({ name: promotion?.name || current.headline || 'Promocion Drop Zone', legacyKey: promotion?.legacyKey || null, templateKey: current.templateKey || templateKey, headline: current.headline, description: current.description, secondaryText: current.secondaryText, priceLabel: current.priceLabel, buttonText: current.buttonText, imageUrl: localPreview?.startsWith('data:image/') ? (imageUrl || selected?.image || '') : current.imageUrl || imageUrl || previewImages[0], imageGallery: previewImages, imageAlt: current.imageAlt, productIds: selectedProductIds, priceCRC: Number(priceCRC), startsAt: promotion?.startsAt, endsAt: promotion?.endsAt, promotionType: promotion?.promotionType, actionType: promotion?.actionType, sortOrder: promotion?.sortOrder, source: 'ai' });
   const reportError = error => setMessages(items => [...items, { role: 'assistant', error: true, text: error.message }]);
