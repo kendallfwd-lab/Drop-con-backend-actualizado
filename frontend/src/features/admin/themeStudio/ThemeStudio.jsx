@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { THEME_TEMPLATES, applyTheme, loadThemeConfig, saveThemeConfig } from './themeEngine.js';
 import '../styles/theme-studio.css';
+import '../styles/theme-decorations.css';
+import '../styles/theme-contrast.css';
 
 export default function ThemeStudio() {
   const [config, setConfig] = useState(loadThemeConfig);
