@@ -9,30 +9,22 @@
   opacity: .9;
 }
 .dz-admin[data-admin-theme]:not([data-admin-theme="original"])::before { top: 74px; right: 24px; }
-.dz-admin[data-admin-theme]:not([data-admin-theme="original"])::after { bottom: 18px; left: 268px; }
-.dz-admin[data-admin-theme="christmas"]::before { content: '🎄  ✨  🎁'; }
-.dz-admin[data-admin-theme="christmas"]::after { content: '❄️  🎅  ❄️'; }
-.dz-admin[data-admin-theme="halloween"]::before { content: '🎃  🕸️  🦇'; }
-.dz-admin[data-admin-theme="halloween"]::after { content: '🕷️  🎃  🕯️'; }
-.dz-admin[data-admin-theme="new-year"]::before { content: '🎆  ✨  🥂'; }
-.dz-admin[data-admin-theme="new-year"]::after { content: '⭐  🎇  ⭐'; }
-.dz-admin[data-admin-theme="valentine"]::before { content: '💗  💌  💗'; }
-.dz-admin[data-admin-theme="valentine"]::after { content: '🌹  💕  🌹'; }
-.dz-admin[data-admin-theme="costa-rica"]::before { content: '🇨🇷  ✨  🇨🇷'; }
-.dz-admin[data-admin-theme="costa-rica"]::after { content: '🎉  🇨🇷  🎉'; }
-.dz-admin[data-admin-theme="black-friday"]::before { content: '🏷️  🛍️  ✨'; }
-.dz-admin[data-admin-theme="black-friday"]::after { content: '💰  🛒  💰'; }
-.dz-admin[data-admin-theme="summer"]::before { content: '🌴  ☀️  🌊'; }
-.dz-admin[data-admin-theme="summer"]::after { content: '🍉  🏖️  🌺'; }
-.dz-admin[data-admin-theme="futuristic"]::before { content: '◈  ✦  ◇'; color: #8da8ff; }
-.dz-admin[data-admin-theme="futuristic"]::after { content: '⟡  ◇  ⟡'; color: #6c8cff; }
+.dz-admin[data-admin-theme]:not([data-admin-theme="original"])::after { display: none; }
+.dz-admin[data-admin-theme="christmas"]::before { content: '🎄  ✨  🎁  ❄️'; }
+.dz-admin[data-admin-theme="halloween"]::before { content: '🎃  🕸️  🦇  🕯️'; }
+.dz-admin[data-admin-theme="new-year"]::before { content: '🎆  ✨  🥂  ⭐'; }
+.dz-admin[data-admin-theme="valentine"]::before { content: '💗  💌  🌹  💕'; }
+.dz-admin[data-admin-theme="costa-rica"]::before { content: '🇨🇷  ✨  🎉'; }
+.dz-admin[data-admin-theme="black-friday"]::before { content: '🏷️  🛍️  ✨  💰'; }
+.dz-admin[data-admin-theme="summer"]::before { content: '🌴  ☀️  🌊  🌺'; }
+.dz-admin[data-admin-theme="futuristic"]::before { content: '◈  ✦  ◇  ⟡'; color: #8da8ff; }
 .dz-admin.dz-theme-no-decorations::before,
 .dz-admin.dz-theme-no-decorations::after { display: none; }
 .dz-admin.dz-theme-high-contrast::before,
 .dz-admin.dz-theme-high-contrast::after { filter: none; opacity: 1; }
 @media (max-width: 900px) {
   .dz-admin[data-admin-theme]:not([data-admin-theme="original"])::before { top: 68px; right: 12px; font-size: 32px; }
-  .dz-admin[data-admin-theme]:not([data-admin-theme="original"])::after { left: auto; right: 12px; bottom: 12px; font-size: 28px; }
+  .dz-admin[data-admin-theme]:not([data-admin-theme="original"])::after { display: none; }
 }
 @media (max-width: 560px) {
   .dz-admin[data-admin-theme]:not([data-admin-theme="original"])::before { top: 62px; right: 8px; font-size: 24px; }
