@@ -85,7 +85,11 @@ export default function PromotionStudio({ promotion = null, products = [], onClo
       const config = result.config || {};
       setDraft({ ...config, templateKey: config.templateKey || templateKey, imageUrl: config.imageUrl || imageUrl });
       setTemplateKey(config.templateKey || templateKey);
-      setMessages(items => [...items, { role: 'assistant', text: result.answer || 'Prepare una propuesta. Revisa la vista previa antes de guardar.' }]);
+      const selectedTemplate = templates.find(item => item.id === (config.templateKey || templateKey));
+      const confirmation = result.fallback
+        ? 'Preparé un borrador local con los datos autorizados. Revisá la vista previa antes de guardarlo.'
+        : `Preparé una propuesta con la plantilla ${selectedTemplate?.label || 'Drop Zone'}. Revisá el contenido y autorizá la publicación cuando esté listo.`;
+      setMessages(items => [...items, { role: 'assistant', text: confirmation }]);
     } catch (error) { setDraft(localDraft(text, selected, templateKey, imageUrl)); setMessages(items => [...items, { role: 'assistant', error: true, text: `Gemini no esta disponible ahora (${error.message}). Prepare un borrador local para revisar.` }]); }
     finally { setBusy(false); }
   };
