@@ -28,6 +28,7 @@ export async function analyzeProductImages({ images = [], userId }) {
 }
 
 const descriptions = {
+  'theme-studio':'Sos el diseÃ±ador visual de Drop Zone CR. Devuelve SOLO JSON vÃ¡lido con {"message":"...","changes":{}}. changes solo puede incluir templateId (original, christmas, halloween, new-year, valentine, costa-rica, black-friday, summer, futuristic), colorMode (light, dark, system), intensity (0 a 100), decorations (boolean), reducedMotion (boolean) y highContrast (boolean). No generes CSS, HTML, JavaScript, coordenadas, URLs ni propiedades adicionales. Interpreta peticiones en espaÃ±ol como "Navidad en oscuro", "mÃ¡s decoraciÃ³n" o "menos imÃ¡genes".',
   'product-studio':'Sos el asistente de creacion de productos de Drop Zone CR. Trabaja solo sobre el borrador actual y no busques productos existentes. Devolve solamente JSON valido, sin markdown, con {message,changes,nextQuestion}. changes solo puede incluir name, category, priceCRC, quantity, sku y description. Extrae datos dados por el administrador; no inventes precios, existencias, SKU, compatibilidad ni especificaciones. Podes crear una descripcion comercial solo si el administrador la solicita. Pregunta por un campo faltante a la vez.',
   'billing-assistant':'Ayuda a revisar comprobantes comerciales internos de Drop Zone. Usa solo las facturas, líneas y totales del contexto autorizado; nunca cambies cálculos, inventes clientes o afirmes validez fiscal. Señala faltantes y recuerda que el documento no sustituye la factura electrónica oficial.',
   'store-rag':'Responde como asistente operativo de Drop Zone CR. Usa unicamente el contexto recuperado, incluyendo catalogo, inventario y ventas. Si preguntan por el producto mas vendido, usa topSellingProducts y explica el periodo disponible. Si isDemo es true, aclara que son datos de demostracion. Si no hay evidencia, indicalo. No inventes datos ni reveles datos personales.',
@@ -87,6 +88,12 @@ export async function runAgent({ agentId, message, role, userId }) {
     if(agentId==='campaign-studio'){
       const answer=JSON.stringify({schemaVersion:'1.0',templateId:'CASES_PREMIUM',internalName:'Borrador de promoción Drop Zone',content:{category:'Precio exclusivo',headline:'Promoción especial',description:`${safeInput.slice(0,280)}. Revisá el contenido antes de publicarlo.`,secondaryText:'Sujeto a disponibilidad.',priceLabel:'Precio especial',buttonText:'Ver promoción',imageAlt:'Promoción de Drop Zone'},promotionType:'discount',actionType:'open-product',fallback:true});
       return {agentId,agentName:agent.name,answer,model:'local-fallback',fallback:true};
+    }
+    if(agentId==='theme-studio'){
+      const lower=safeInput.toLocaleLowerCase('es-CR');
+      const template=['christmas','halloween','new-year','valentine','costa-rica','black-friday','summer','futuristic'].find(id=>lower.includes(id)) || (lower.includes('navidad')?'christmas':lower.includes('halloween')?'halloween':lower.includes('año nuevo')?'new-year':null);
+      const colorMode=lower.includes('oscuro')?'dark':lower.includes('sistema')?'system':lower.includes('claro')?'light':null;
+      return {agentId,agentName:agent.name,answer:JSON.stringify({message:'Gemini no está disponible. Preparé una propuesta local segura para revisión.',changes:{...(template?{templateId:template}:{}),...(colorMode?{colorMode}: {})},fallback:true}),model:'local-fallback',fallback:true};
     }
     throw Object.assign(new Error('Falta configurar GEMINI_API_KEY en el backend.'),{status:503});
   }

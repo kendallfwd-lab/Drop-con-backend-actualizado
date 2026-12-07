@@ -9,4 +9,5 @@ export const AGENTS = [
   { id:'invoice-reader', name:'Lector de comprobantes', purpose:'Extraer campos de texto de un comprobante pegado por el usuario.', roles:['admin','colaborador'], input:'Texto de comprobante; no adjuntos', output:'JSON con proveedor, fecha, subtotal, impuesto y total' },
   { id:'billing-assistant', name:'Asistente de facturación', purpose:'Revisar y preparar comprobantes comerciales internos con datos verificados.', roles:['admin','colaborador'], input:'Pregunta o factura a revisar', output:'Validación, faltantes y recomendaciones' },
   { id:'privacy-review', name:'Revisor de privacidad', purpose:'Revisar una operación propuesta contra las reglas internas de minimización de datos.', roles:['admin','auditor'], input:'Proceso descrito sin datos personales', output:'Hallazgos y medidas sugeridas' },
+  { id:'theme-studio', name:'Diseñador de apariencia', purpose:'Proponer cambios visuales seguros para el administrador.', roles:['admin','colaborador'], input:'Preferencia de plantilla, modo o decoraciones', output:'Configuración visual JSON validada' },
 ];

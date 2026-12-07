@@ -12,14 +12,15 @@ export const THEME_TEMPLATES = [
   { id: 'futuristic', name: 'Futurista', description: 'Azul eléctrico con superficies limpias.', palette: { primary: '#3157d5', background: '#f4f7ff', surface: '#ffffff', accent: '#6c8cff', text: '#151a2e' } },
 ];
 
-const defaults = { templateId: 'original', reducedMotion: false, highContrast: false, decorations: true, intensity: 60 };
+const defaults = { templateId: 'original', colorMode: 'light', reducedMotion: false, highContrast: false, decorations: true, intensity: 60 };
 export function loadThemeConfig() { try { return { ...defaults, ...JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) || '{}') }; } catch { return defaults; } }
 export function saveThemeConfig(config) { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(config)); applyTheme(config); }
 export function applyTheme(config) {
   const root = document.querySelector('[data-admin-root]');
   if (!root) return;
   const theme = THEME_TEMPLATES.find(item => item.id === config.templateId) || THEME_TEMPLATES[0];
-  const dark = ['halloween', 'new-year', 'black-friday', 'futuristic'].includes(theme.id);
+  const colorMode = config.colorMode === 'system' ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : config.colorMode === 'dark' ? 'dark' : 'light';
+  const dark = colorMode === 'dark';
   const p = theme.palette;
   const backgroundGradient = {
     christmas: 'radial-gradient(circle at 90% 0%, #ffe8ec 0 16%, transparent 42%), linear-gradient(145deg, #fff7f8, #fff)',
@@ -32,7 +33,8 @@ export function applyTheme(config) {
     futuristic: 'radial-gradient(circle at 90% 0%, #6c8cff55, transparent 32%), linear-gradient(145deg, #111a3a, #17244e)',
   }[theme.id] || (dark ? `linear-gradient(145deg, ${p.background}, #111827)` : `linear-gradient(145deg, ${p.background}, #ffffff)`);
   const tokens = {
-    '--theme-primary': p.primary, '--theme-primary-hover': p.accent, '--theme-primary-gradient': `linear-gradient(135deg, ${p.primary}, ${dark ? p.accent : p.primary})`,
+    '--bg-app': dark ? '#09090b' : '#f5f6f8', '--bg-sidebar': dark ? '#111113' : '#ffffff', '--bg-header': dark ? '#111113' : '#ffffff', '--bg-card': dark ? '#18181b' : '#ffffff', '--bg-elevated': dark ? '#1f1f23' : '#ffffff', '--bg-input': dark ? '#202024' : '#ffffff', '--bg-hover': dark ? '#27272a' : '#f4f4f5', '--bg-active': dark ? '#3f3f46' : '#f0efff', '--text-primary': dark ? '#fafafa' : '#18181b', '--text-secondary': dark ? '#a1a1aa' : '#52525b', '--text-muted': dark ? '#71717a' : '#737382', '--border-color': dark ? '#3f3f46' : '#e4e4e7', '--accent-primary': dark ? '#a78bfa' : p.primary, '--accent-hover': p.accent, '--text-on-accent': '#ffffff', '--color-success': dark ? '#34d399' : '#047857', '--color-warning': dark ? '#fbbf24' : '#92400e', '--color-danger': dark ? '#f87171' : '#b91c1c', '--color-info': dark ? '#60a5fa' : '#2563eb', '--focus-ring': dark ? '#a78bfa' : p.primary, '--shadow-color': dark ? '#00000080' : '#24243a18',
+    '--ink': dark ? '#fafafa' : '#18181b', '--muted': dark ? '#a1a1aa' : '#737382', '--line': dark ? '#3f3f46' : '#e4e4e7', '--bg': dark ? '#09090b' : '#f5f6f8', '--card': dark ? '#18181b' : '#ffffff', '--sidebar': dark ? '#111113' : '#ffffff', '--soft': dark ? '#1f1f23' : '#f5f5f7', '--theme-primary': p.primary, '--theme-primary-hover': p.accent, '--theme-primary-gradient': `linear-gradient(135deg, ${p.primary}, ${dark ? p.accent : p.primary})`,
     '--theme-background': p.background, '--theme-background-gradient': backgroundGradient,
     '--theme-sidebar-background': dark ? '#171923' : p.surface, '--theme-sidebar-text': dark ? '#f8fafc' : p.text, '--theme-sidebar-active-background': p.primary, '--theme-sidebar-active-text': '#ffffff',
     '--theme-header-background': dark ? '#1e2230' : p.surface, '--theme-header-text': dark ? '#f8fafc' : p.text, '--theme-surface-primary': p.surface, '--theme-surface-secondary': dark ? '#24283a' : p.background, '--theme-surface-elevated': dark ? '#2e3348' : '#ffffff',
@@ -50,6 +52,7 @@ export function applyTheme(config) {
     '--theme-focus-ring': p.accent,
   });
   root.dataset.adminTheme = theme.id;
+  root.dataset.colorMode = colorMode;
   root.dataset.themeIntensity = String(config.intensity ?? 60);
   const intensity = Number(config.intensity ?? 60);
   root.dataset.themeIntensityLevel = intensity < 12 ? '0' : intensity < 38 ? '25' : intensity < 63 ? '50' : intensity < 88 ? '75' : '100';
