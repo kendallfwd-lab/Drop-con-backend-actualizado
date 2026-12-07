@@ -178,3 +178,23 @@
   .dz-orders-panel .dz-order-id{white-space:nowrap;word-break:keep-all}
 }
 .dz-demo-account b::after{content:"Cuenta de acceso local";font-size:11px}
+
+/* Contenedor estable: evita que el panel se centre o desborde cuando cambia
+   el zoom del navegador o el ancho disponible. La navegación conserva su
+   ancho fijo en escritorio y se convierte en menú lateral en móvil. */
+html,body,#root{max-width:100%;overflow-x:hidden}
+.dz-admin{width:100%;max-width:none;margin:0;overflow-x:hidden}
+.dz-main{width:calc(100% - 252px);max-width:none;min-width:0}
+.dz-content{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+@media (max-width:1120px) and (min-width:851px){
+  .dz-main{width:calc(100% - 230px)}
+}
+@media (max-width:850px){
+  .dz-main{width:100%;max-width:100%}
+  .dz-content{padding-inline:14px}
+}
+@media (max-width:560px){
+  .dz-content{padding-inline:12px}
+  .dz-panel-heading,.dz-orders-heading{flex-wrap:wrap}
+  .dz-panel-heading > *, .dz-orders-heading > *{min-width:0}
+}
