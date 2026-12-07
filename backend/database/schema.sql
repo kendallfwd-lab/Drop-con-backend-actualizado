@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS products (
   image VARCHAR(600) NULL,
   gallery MEDIUMTEXT NULL,
   variants MEDIUMTEXT NULL,
+  selection_options JSON NULL,
   features MEDIUMTEXT NULL,
   description TEXT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
@@ -88,6 +89,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_name VARCHAR(180) NOT NULL,
   quantity INT UNSIGNED NOT NULL DEFAULT 1,
   unit_price_crc INT UNSIGNED NOT NULL,
+  selection_snapshot JSON NULL,
   CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES products(id)
 );
@@ -105,6 +107,7 @@ CREATE TABLE IF NOT EXISTS order_sequences (
 CREATE TABLE IF NOT EXISTS order_idempotency (
   idempotency_key VARCHAR(80) NOT NULL PRIMARY KEY,
   order_id CHAR(36) NOT NULL UNIQUE,
+  request_hash CHAR(64) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_idempotency_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );

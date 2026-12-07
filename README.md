@@ -96,3 +96,11 @@ La API requiere un entorno Node compatible, MySQL accesible y sus variables priv
 ## Datos comerciales
 
 Las imágenes actuales son ilustraciones de demostración, no fotos verificadas del inventario real. Antes de publicar una oferta, confirmá físicamente versión, color, compatibilidad, disponibilidad, estado, contenido de caja y garantía.
+
+## Drop Zone Logistics
+
+El checkout registra el pedido antes de abrir WhatsApp, valida precios, variantes, descuentos y existencias en el backend, y entrega un token seguro para **Rastrear pedido**. El administrador dispone del apartado **Entregas** con estados versionados y auditoría.
+
+En una base existente, creá primero un respaldo y luego ejecutá `npm --prefix backend run migrate:logistics`. En un clon nuevo, `npm --prefix backend run schema` aplica el esquema y la migración. MySQL conserva solamente el hash del token de seguimiento.
+
+Los comprobantes son internos y no sustituyen facturas electrónicas fiscales. n8n, WhatsApp Cloud e Instagram permanecen desactivados hasta configurar y verificar credenciales autorizadas.

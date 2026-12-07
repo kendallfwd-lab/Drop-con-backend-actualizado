@@ -199,6 +199,11 @@ describe('catalog experience', () => {
   });
 
   it('adds a configured product, edits its quantity and sends the cart through WhatsApp', async () => {
+    fetch.mockImplementation(async (url) => {
+      if (String(url).includes('/api/store/orders')) return { ok: true, json: async () => ({ id: 'order-1', code: 'DZ-1050', trackingToken: 'secure_tracking_token_abcdefghijklmnopqrstuvwxyz123456' }) };
+      const value = String(url).endsWith('/products') ? data.products : String(url).endsWith('/settings') ? data.settings : data.siteSections;
+      return { ok: true, json: async () => value };
+    });
     render(<App />);
     const catalog = document.getElementById('productos');
     fireEvent.click(within(catalog).getByRole('button', { name: /Ver detalles de Estuches para iPhone/ }));
@@ -220,7 +225,15 @@ describe('catalog experience', () => {
 
     fireEvent.change(within(cart).getByRole('spinbutton', { name: 'Cantidad' }), { target: { value: '3' } });
     expect(within(cart).getByText('Total: ₡16.000')).toBeInTheDocument();
-    const orderLink = within(cart).getByRole('link', { name: 'Enviar pedido completo por WhatsApp' });
+    fireEvent.click(within(cart).getByRole('button', { name: /Registrar pedido/ }));
+    fireEvent.change(within(cart).getByLabelText('Nombre completo'), { target: { value: 'Cliente de prueba' } });
+    fireEvent.change(within(cart).getByLabelText('Correo'), { target: { value: 'cliente@example.com' } });
+    fireEvent.click(within(cart).getByLabelText('Acepto la política de privacidad'));
+    fireEvent.click(within(cart).getByLabelText('Acepto los términos del pedido'));
+    fireEvent.click(within(cart).getByRole('button', { name: 'Confirmar y registrar pedido' }));
+    await within(cart).findByText('Pedido DZ-1050 registrado');
+    expect(within(cart).getByRole('link', { name: 'Ver seguimiento' })).toHaveAttribute('href', expect.stringContaining('/rastrear-pedido?token='));
+    const orderLink = within(cart).getByRole('link', { name: /Coordinar por WhatsApp/ });
     const orderMessage = new URL(orderLink.href).searchParams.get('text');
     expect(orderMessage).toContain('Modelo de iPhone: iPhone 17 Pro Max');
     expect(orderMessage).toContain('Color: Azul oscuro');

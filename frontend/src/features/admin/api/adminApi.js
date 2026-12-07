@@ -6,6 +6,7 @@ export async function adminRequest(path, options = {}) {
   return body;
 }
 export const listOrders = () => adminRequest('/orders');
+export const listShipments = () => adminRequest('/logistics/shipments');
 export const listProducts = () => adminRequest('/products');
 export const listInventory = () => adminRequest('/inventory');
 export const listCustomers = () => adminRequest('/customers');
