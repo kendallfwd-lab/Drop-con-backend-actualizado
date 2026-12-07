@@ -19,12 +19,39 @@ export function applyTheme(config) {
   const root = document.querySelector('[data-admin-root]');
   if (!root) return;
   const theme = THEME_TEMPLATES.find(item => item.id === config.templateId) || THEME_TEMPLATES[0];
+  const dark = ['halloween', 'new-year', 'black-friday', 'futuristic'].includes(theme.id);
+  const p = theme.palette;
+  const backgroundGradient = {
+    christmas: 'radial-gradient(circle at 90% 0%, #ffe8ec 0 16%, transparent 42%), linear-gradient(145deg, #fff7f8, #fff)',
+    halloween: 'radial-gradient(circle at 82% 8%, #7c3aed55, transparent 32%), linear-gradient(145deg, #160d24, #32163f)',
+    'new-year': 'radial-gradient(circle at 85% 0%, #c8952444, transparent 30%), linear-gradient(145deg, #101a38, #1e4b8f)',
+    valentine: 'radial-gradient(circle at 90% 0%, #f9b4c855, transparent 34%), linear-gradient(145deg, #fff0f5, #fff)',
+    'costa-rica': 'linear-gradient(135deg, #eef6ff, #fff 48%, #fff1f2)',
+    'black-friday': 'radial-gradient(circle at 85% 0%, #d69a2540, transparent 30%), linear-gradient(145deg, #111318, #29231a)',
+    summer: 'radial-gradient(circle at 90% 0%, #f2a23a55, transparent 30%), linear-gradient(145deg, #e6fbfb, #fff)',
+    futuristic: 'radial-gradient(circle at 90% 0%, #6c8cff55, transparent 32%), linear-gradient(145deg, #111a3a, #17244e)',
+  }[theme.id] || (dark ? `linear-gradient(145deg, ${p.background}, #111827)` : `linear-gradient(145deg, ${p.background}, #ffffff)`);
+  const tokens = {
+    '--theme-primary': p.primary, '--theme-primary-hover': p.accent, '--theme-primary-gradient': `linear-gradient(135deg, ${p.primary}, ${dark ? p.accent : p.primary})`,
+    '--theme-background': p.background, '--theme-background-gradient': backgroundGradient,
+    '--theme-sidebar-background': dark ? '#171923' : p.surface, '--theme-sidebar-text': dark ? '#f8fafc' : p.text, '--theme-sidebar-active-background': p.primary, '--theme-sidebar-active-text': '#ffffff',
+    '--theme-header-background': dark ? '#1e2230' : p.surface, '--theme-header-text': dark ? '#f8fafc' : p.text, '--theme-surface-primary': p.surface, '--theme-surface-secondary': dark ? '#24283a' : p.background, '--theme-surface-elevated': dark ? '#2e3348' : '#ffffff',
+    '--theme-card-background': dark ? '#202536' : p.surface, '--theme-card-border': dark ? `${p.accent}66` : `${p.primary}2b`, '--theme-card-shadow': dark ? `0 10px 28px ${p.primary}38` : `0 8px 24px ${p.primary}16`,
+    '--theme-secondary': p.accent, '--theme-accent': p.accent, '--theme-text-primary': dark ? '#f8fafc' : p.text, '--theme-text-secondary': dark ? '#d1d5db' : '#4b5563', '--theme-text-muted': dark ? '#9ca3af' : '#737382', '--theme-text': dark ? '#f8fafc' : p.text,
+    '--theme-border': dark ? `${p.accent}4d` : `${p.primary}26`, '--theme-divider': dark ? '#ffffff1f' : '#e5e7eb', '--theme-input-background': dark ? '#171923' : '#ffffff', '--theme-input-border': dark ? `${p.accent}66` : '#d9dce5', '--theme-focus-ring': `${p.accent}66`,
+    '--theme-table-background': dark ? '#202536' : p.surface, '--theme-table-header': dark ? '#2b3042' : `${p.primary}0d`, '--theme-table-row-alternate': dark ? '#252a3b' : `${p.primary}05`, '--theme-table-row-hover': `${p.accent}18`, '--theme-modal-background': dark ? '#202536' : p.surface, '--theme-dropdown-background': dark ? '#202536' : p.surface, '--theme-chat-background': dark ? '#171923' : p.background, '--theme-scrollbar': p.primary, '--theme-chart-primary': p.primary, '--theme-chart-secondary': p.accent,
+  };
+  if (config.highContrast) Object.assign(tokens, {
+    '--theme-text-primary': dark ? '#ffffff' : '#090909',
+    '--theme-text-secondary': dark ? '#f3f4f6' : '#202020',
+    '--theme-text-muted': dark ? '#e5e7eb' : '#3f3f46',
+    '--theme-card-border': dark ? '#ffffff80' : '#00000055',
+    '--theme-input-border': dark ? '#ffffffaa' : '#00000088',
+    '--theme-focus-ring': p.accent,
+  });
   root.dataset.adminTheme = theme.id;
-  root.style.setProperty('--theme-primary', theme.palette.primary);
-  root.style.setProperty('--theme-background', theme.palette.background);
-  root.style.setProperty('--theme-surface', theme.palette.surface);
-  root.style.setProperty('--theme-accent', theme.palette.accent);
-  root.style.setProperty('--theme-text', theme.palette.text);
+  root.dataset.themeIntensity = String(config.intensity ?? 60);
+  Object.entries(tokens).forEach(([name, value]) => root.style.setProperty(name, value));
   root.classList.toggle('dz-theme-reduced-motion', Boolean(config.reducedMotion));
   root.classList.toggle('dz-theme-high-contrast', Boolean(config.highContrast));
   root.classList.toggle('dz-theme-no-decorations', !config.decorations);
